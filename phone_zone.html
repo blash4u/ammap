@@ -315,10 +315,10 @@
       </div>
 
       <div class="admin-section">
-        <h2>✏️ 전화번호/상호명 수정</h2>
-        <p style="font-size:11px; color:#64748b; margin-bottom:10px;">전화번호와 상호가 변경되었을 때 여기서 수정하면 기록(메모 등)이 보존됩니다.</p>
+        <h2>✏️ 전화번호/상호명 수정 및 삭제</h2>
+        <p style="font-size:11px; color:#64748b; margin-bottom:10px;">전화번호와 상호를 수정하거나 불필요한 번호를 삭제할 수 있습니다. (복구 버튼으로 언제든 원본 복원 가능)</p>
         <div class="search-wrap">
-          <input type="text" id="searchEditZone" placeholder="수정할 구역번호 (예: 001)" onkeyup="if(event.key==='Enter') searchZoneToEdit()">
+          <input type="text" id="searchEditZone" placeholder="수정/삭제할 구역번호 (예: 001)" onkeyup="if(event.key==='Enter') searchZoneToEdit()">
           <button class="admin-btn-search" onclick="searchZoneToEdit()">검색</button>
         </div>
         <ul class="admin-list" id="adminEditList"></ul>
@@ -639,6 +639,13 @@
       return doneMap[safeKey].status || null; 
     }
 
+    const DELETED_PHONE_MARKER = "__DELETED__";
+
+    function isPhoneDeleted(zoneNum, idx) {
+      const flatEditKey = zoneNum + '_' + idx;
+      return globalPhoneEdits[flatEditKey] === DELETED_PHONE_MARKER;
+    }
+
     function updateProgressUI() {
       const zone = getCurrentZoneObject();
       const btnComplete = document.getElementById('btnZoneComplete');
@@ -648,13 +655,17 @@
         btnComplete.disabled = true;
         return; 
       }
+      let activeTotal = 0;
       let doneCnt = 0;
-      zone.addrs.forEach(itemString => { 
+      zone.addrs.forEach((itemString, idx) => { 
+        if (isPhoneDeleted(zone.globalNum, idx)) return;
+        activeTotal++;
         if (getAddressStatus(getSafeKey(itemString))) doneCnt++; 
       });
-      document.getElementById('progRatio').innerText = `진행률: ${doneCnt} / ${zone.addrs.length} (${Math.round((doneCnt / zone.addrs.length) * 100)}%)`;
+      const pct = activeTotal > 0 ? Math.round((doneCnt / activeTotal) * 100) : 0;
+      document.getElementById('progRatio').innerText = `진행률: ${doneCnt} / ${activeTotal} (${pct}%)`;
 
-      if (doneCnt === zone.addrs.length && zone.addrs.length > 0) {
+      if (doneCnt === activeTotal && activeTotal > 0) {
         btnComplete.disabled = false;
       } else {
         btnComplete.disabled = true;
@@ -682,7 +693,11 @@
         <div class="sub-zone-date">최근 완료일: ${lastDateStr}</div>
       `;
 
+      let visibleSeq = 0;
       zone.addrs.forEach((originalString, idx) => {
+        if (isPhoneDeleted(zone.globalNum, idx)) return;
+        visibleSeq++;
+
         const safeKey = getSafeKey(originalString); 
         const status = getAddressStatus(safeKey); 
         const memoText = globalMemos[safeKey] || "";
@@ -712,7 +727,7 @@
         card.innerHTML = `
           <div class="card-top">
             <div class="biz-info" onclick="focusSinglePhone('${originalString}', ${idx})">
-              <div class="addr-id">#${idx + 1}</div>
+              <div class="addr-id">#${visibleSeq}</div>
               <div class="biz-name">
                 <a href="${telLink}" class="phone-link" data-phone="${phoneNum}">${phoneNum}</a>
                 ${bizName ? `<span class="biz-name-highlight">${bizName}</span>` : ''}
@@ -875,10 +890,12 @@
       }
 
       const zoneObj = PHONE_ZONE_DATABASE[found.town][found.village][found.zoneKey];
-      let totalCount = zoneObj.addrs.length;
+      let totalCount = 0;
       let doneCount = 0;
 
-      zoneObj.addrs.forEach(addr => {
+      zoneObj.addrs.forEach((addr, idx) => {
+          if (isPhoneDeleted(target, idx)) return;
+          totalCount++;
           let safeKey = getSafeKey(addr);
           if (doneMap[safeKey] && doneMap[safeKey].status) {
               doneCount++;
@@ -920,27 +937,32 @@
 
     function renderAdminPhoneEdits(zoneNum, zoneObj) {
       const ul = document.getElementById('adminEditList');
-      ul.innerHTML = `<div style="font-weight:bold; margin-bottom:10px; color:#2ea354;">[${zoneNum}번 전화구역] 데이터 수정</div>`;
+      ul.innerHTML = `<div style="font-weight:bold; margin-bottom:10px; color:#2ea354;">[${zoneNum}번 전화구역] 데이터 수정 및 삭제</div>`;
       
       zoneObj.addrs.forEach((origStr, idx) => {
         const flatEditKey = zoneNum + '_' + idx;
-        const editedStr = globalPhoneEdits[flatEditKey] ? globalPhoneEdits[flatEditKey] : origStr;
+        const isDeleted = isPhoneDeleted(zoneNum, idx);
+        const editedStr = (!isDeleted && globalPhoneEdits[flatEditKey]) ? globalPhoneEdits[flatEditKey] : origStr;
         
         const li = document.createElement('li');
         li.style.flexDirection = 'column';
         li.style.alignItems = 'flex-start';
-        li.style.background = '#f8fafc';
+        li.style.background = isDeleted ? '#fef2f2' : '#f8fafc';
         li.style.padding = '10px';
         li.style.borderRadius = '6px';
         li.style.marginBottom = '8px';
-        li.style.border = '1px solid #cbd5e1';
+        li.style.border = isDeleted ? '1px dashed #fca5a5' : '1px solid #cbd5e1';
         
         li.innerHTML = `
-          <div style="font-size:11px; color:#64748b; margin-bottom:6px;">#${idx + 1} 원본: ${origStr}</div>
-          <div style="display:flex; width:100%; gap:5px;">
-            <input type="text" id="edit-input-${zoneNum}-${idx}" value="${editedStr.replace(/"/g, '&quot;')}" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:4px; font-size:13px; outline:none;">
-            <button onclick="savePhoneEdit('${zoneNum}', ${idx})" style="background:#2ea354; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">저장</button>
-            <button onclick="resetPhoneEdit('${zoneNum}', ${idx})" style="background:#64748b; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">복구</button>
+          <div style="font-size:11px; color:${isDeleted ? '#b91c1c' : '#64748b'}; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+            <span>#${idx + 1} 원본: ${origStr}</span>
+            ${isDeleted ? '<span style="background:#ef4444; color:#fff; padding:1px 6px; border-radius:4px; font-weight:bold;">삭제됨</span>' : ''}
+          </div>
+          <div style="display:flex; width:100%; gap:4px;">
+            <input type="text" id="edit-input-${zoneNum}-${idx}" value="${editedStr.replace(/"/g, '&quot;')}" ${isDeleted ? 'disabled' : ''} style="flex:1; min-width:0; padding:8px; border:1px solid #cbd5e1; border-radius:4px; font-size:13px; outline:none; ${isDeleted ? 'text-decoration:line-through; color:#94a3b8; background:#f1f5f9;' : ''}">
+            <button onclick="savePhoneEdit('${zoneNum}', ${idx})" ${isDeleted ? 'disabled' : ''} style="background:${isDeleted ? '#cbd5e1' : '#2ea354'}; color:white; border:none; padding:8px 10px; border-radius:4px; cursor:${isDeleted ? 'not-allowed' : 'pointer'}; font-size:12px; font-weight:bold; flex-shrink:0;">저장</button>
+            <button onclick="deletePhoneEdit('${zoneNum}', ${idx})" ${isDeleted ? 'disabled' : ''} style="background:${isDeleted ? '#cbd5e1' : '#ef4444'}; color:white; border:none; padding:8px 10px; border-radius:4px; cursor:${isDeleted ? 'not-allowed' : 'pointer'}; font-size:12px; font-weight:bold; flex-shrink:0;">삭제</button>
+            <button onclick="resetPhoneEdit('${zoneNum}', ${idx})" style="background:#64748b; color:white; border:none; padding:8px 10px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold; flex-shrink:0;">복구</button>
           </div>
         `;
         ul.appendChild(li);
@@ -954,6 +976,16 @@
       db.ref(`phone_edits/${flatEditKey}`).set(val).then(() => {
         alert('저장되었습니다. 앱 화면에 즉시 반영됩니다.');
       }).catch(e => alert("DB 에러: " + e.message + "\n(Firebase 보안 규칙을 확인해주세요.)"));
+    }
+
+    function deletePhoneEdit(zoneNum, idx) {
+      const currentVal = document.getElementById(`edit-input-${zoneNum}-${idx}`).value.trim();
+      if(confirm(`[${currentVal}] 번호를 전화구역에서 삭제하시겠습니까?\n(삭제 후에도 '복구' 버튼으로 언제든 되살릴 수 있습니다)`)) {
+        const flatEditKey = zoneNum + '_' + idx;
+        db.ref(`phone_edits/${flatEditKey}`).set(DELETED_PHONE_MARKER).then(() => {
+          alert('삭제되었습니다. 앱 화면에 즉시 반영됩니다.');
+        }).catch(e => alert("DB 에러: " + e.message + "\n(Firebase 보안 규칙을 확인해주세요.)"));
+      }
     }
 
     function resetPhoneEdit(zoneNum, idx) {
