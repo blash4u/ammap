@@ -1414,6 +1414,7 @@ Object.assign(window.ZONE_DATABASE['고남면'], {
       ]
     }
   },
+
   "누동리": {
     "09누동-젓개길-01": {
       "globalNum": "377",
