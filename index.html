@@ -4412,53 +4412,44 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 차가 가는 도로만 표시합니다. 핀에서 멀리 벗어난 우회 구간은 표시하지 않습니다.
-    function distM(a, b) {
-      const R = 6371000, rad = Math.PI / 180;
-      const dLat = (b.getLat() - a.getLat()) * rad, dLng = (b.getLng() - a.getLng()) * rad;
-      const h = Math.sin(dLat/2)**2 + Math.cos(a.getLat()*rad) * Math.cos(b.getLat()*rad) * Math.sin(dLng/2)**2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
+    // 네비게이션처럼 1번 집에서 마지막 집까지, 중간 핀들을 거쳐 차가 가는 길을 표시합니다.
     async function drawRoadRoute(points, session) {
+      const drawPath = path => {
+        if (path.length >= 2 && session === currentDrawSession) routeLines.push(new kakao.maps.Polyline({
+          map: map, path: path, strokeWeight: 5,
+          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+        }));
+      };
+      // 카카오내비 길찾기 (한국 도로 데이터)
       try {
-        const chunks = [];
-        for (let i = 0; i < points.length; i += 24) {
-          chunks.push(points.slice(i, i + 25));
-          if (i + 25 >= points.length) break;
-        }
-        let fullPath = [];
-        for (const chunk of chunks) {
-          const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
-          let data = null;
-          for (const base of [
-            'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
-            'https://router.project-osrm.org/route/v1/driving/'
-          ]) {
-            try {
-              const res = await fetch(base + coordStr + '?overview=full&geometries=geojson');
-              const json = await res.json();
-              if (json.routes && json.routes[0]) { data = json; break; }
-            } catch (e) {}
+        const fmt = pt => pt.getLng() + ',' + pt.getLat();
+        const waypoints = points.slice(1, -1).slice(0, 30).map(fmt).join('|');
+        const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(points[0]) +
+          '&destination=' + fmt(points[points.length - 1]) +
+          (waypoints ? '&waypoints=' + encodeURIComponent(waypoints) : '') +
+          '&priority=RECOMMEND&car_type=1';
+        const res = await fetch(url, { headers: { 'Authorization': 'KakaoAK e41e9b55de02ad81ebeb00e3721d52e2' } });
+        const data = await res.json();
+        const route = data.routes && data.routes[0];
+        if (route && route.result_code === 0) {
+          let path = [];
+          for (const section of route.sections) {
+            for (const road of section.roads) {
+              const v = road.vertexes;
+              for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
+            }
           }
-          if (!data) continue;
-          const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-          fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
+          if (path.length >= 2) { drawPath(path); return; }
         }
-        if (session !== currentDrawSession) return;
-        // 핀 근처(150m 이내) 도로만 남깁니다.
-        let run = [];
-        const flush = () => {
-          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-            map: map, path: run, strokeWeight: 5,
-            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-          }));
-          run = [];
-        };
-        for (const pt of fullPath) {
-          const near = points.some(pin => distM(pt, pin) < 150);
-          if (near) run.push(pt); else flush();
+      } catch (e) {}
+      // 실패하면 기존 길찾기로 대체
+      try {
+        const coordStr = points.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
+        const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
+        const data = await res.json();
+        if (data.routes && data.routes[0]) {
+          drawPath(data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0])));
         }
-        flush();
       } catch (e) {}
     }
 
