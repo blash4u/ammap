@@ -4536,27 +4536,7 @@
       }
       return inside;
     }
-    async function drawRoadRoute(points, session, hull) {
-      const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
-      if (session !== currentDrawSession) return;
-      for (const seg of segs) {
-        if (!seg) continue;
-        let run = [];
-        const flush = () => {
-          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-            map: map, path: run, strokeWeight: 5,
-            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-          }));
-          run = [];
-        };
-        for (const pt of seg) {
-          const nearPin = points.some(pin => Math.hypot((pt.getLat()-pin.getLat())*111000, (pt.getLng()-pin.getLng())*88000) <= 60);
-          if (!hull || pointInPolygon(pt, hull) || nearPin) run.push(pt); else flush();
-        }
-        flush();
-      }
-      drawAllRoads(points, session, hull);
-    }
+    async function drawRoadRoute(points, session, hull) { drawAllRoads(points, session, hull); }
     async function drawAllRoads(points, session, hull) {
       if (!hull || !hull.length) return;
       const lats = hull.map(p => p.getLat()), lngs = hull.map(p => p.getLng());
@@ -4579,6 +4559,7 @@
         try { localStorage.setItem(cacheKey, JSON.stringify(elements)); } catch (e) {}
       }
       if (session !== currentDrawSession) return;
+      setTimeout(() => prefetchRoadTiles(hull), 2000);
       for (const el of elements) {
         if (!el.geometry) continue;
         let run = [];
@@ -4595,6 +4576,21 @@
           if (pointInPolygon(pt, hull) || nearPin) run.push(pt); else flush();
         }
         flush();
+      }
+    }
+
+    async function prefetchRoadTiles(hull) {
+      const lats = hull.map(p => p.getLat()), lngs = hull.map(p => p.getLng());
+      const cLat = (Math.min(...lats)+Math.max(...lats))/2, cLng = (Math.min(...lngs)+Math.max(...lngs))/2;
+      for (let dLat = -0.02; dLat <= 0.02; dLat += 0.01) for (let dLng = -0.02; dLng <= 0.02; dLng += 0.01) {
+        const bbox = [cLat+dLat-0.005, cLng+dLng-0.005, cLat+dLat+0.005, cLng+dLng+0.005].join(',');
+        const key = 'ammap_allroads_' + bbox;
+        if (localStorage.getItem(key)) continue;
+        const q = '[out:json][timeout:10];way["highway"](' + bbox + ');out geom;';
+        try {
+          const res = await fetch('https://overpass.kumi.systems/api/interpreter?data=' + encodeURIComponent(q));
+          if (res.ok) { const json = await res.json(); localStorage.setItem(key, JSON.stringify(json.elements || [])); }
+        } catch (e) {}
       }
     }
 
