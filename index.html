@@ -769,6 +769,8 @@
     #map { width: 100%; height: 100%; touch-action: none !important; overscroll-behavior: none; }
     #map * { touch-action: none !important; }
     #map-status { pointer-events: none; }
+    .map-zoom-controls { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 500; display: flex; flex-direction: column; gap: 6px; }
+    .map-zoom-controls button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: rgba(255,255,255,0.95); font-size: 20px; font-weight: 900; color: #1e293b; box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: pointer; }
     #map-status { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #e2e8f0; color: #475569; font-size: 13px; font-weight: bold; z-index: 10; padding: 15px; text-align: center; }
 
     .info-bar { background-color: #ffffff; padding: 8px 12px; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
@@ -1306,7 +1308,8 @@
           <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
         </div>
       </div>
-      <div id="map-status">지도 정보를 불러오는 중...</div>
+      <div class="map-zoom-controls"><button type="button" onclick="zoomMapBy(-1)" aria-label="지도 확대">+</button><button type="button" onclick="zoomMapBy(1)" aria-label="지도 축소">−</button></div>
+        <div id="map-status">지도 정보를 불러오는 중...</div>
     </div>
 
     <div class="info-bar">
@@ -1876,6 +1879,7 @@
 
           map.setDraggable(true);
           map.setZoomable(true);
+          initManualMapTouch();
           geocoder = new kakao.maps.services.Geocoder();
           hydrateAddrCoordCacheFromGlobal();
           bindMapClickAddHouseListener();
@@ -1897,6 +1901,60 @@
         map.relayout();
         processZoneSelection(zoneNumVal);
       }
+    }
+
+
+    function zoomMapBy(delta) {
+      if (!map) return;
+      map.setLevel(Math.max(1, Math.min(14, map.getLevel() + delta)), { animate: true });
+    }
+
+    // 일부 기기에서 카카오 지도 자체 터치 드래그/핀치가 동작하지 않아
+    // 포인터 이벤트로 직접 이동·확대축소를 처리합니다.
+    let manualTouchBound = false;
+    function initManualMapTouch() {
+      if (manualTouchBound) return;
+      manualTouchBound = true;
+      const wrapper = document.getElementById('map-wrapper');
+      const pointers = new Map();
+      let lastX = 0, lastY = 0, dragging = false, pinchDist = 0;
+      wrapper.addEventListener('pointerdown', e => {
+        if (e.target.closest('.map-zoom-controls, .fs-top-controls, button')) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        lastX = e.clientX; lastY = e.clientY; dragging = false;
+        if (pointers.size === 2) {
+          const pts = [...pointers.values()];
+          pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      }, true);
+      wrapper.addEventListener('pointermove', e => {
+        if (!map || !pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+          const pts = [...pointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pinchDist && Math.abs(dist - pinchDist) > 40) {
+            zoomMapBy(dist > pinchDist ? -1 : 1);
+            pinchDist = dist;
+          }
+          e.preventDefault(); e.stopPropagation();
+          return;
+        }
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (!dragging && Math.hypot(dx, dy) < 4) return;
+        dragging = true;
+        lastX = e.clientX; lastY = e.clientY;
+        map.panBy(-dx, -dy);
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+      const endPointer = e => {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) pinchDist = 0;
+        if (dragging) { e.preventDefault(); e.stopPropagation(); }
+        dragging = false;
+      };
+      wrapper.addEventListener('pointerup', endPointer, true);
+      wrapper.addEventListener('pointercancel', endPointer, true);
     }
 
     function goHome() {
