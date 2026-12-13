@@ -4529,8 +4529,16 @@
       const bbox = [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)].join(',');
       const q = '[out:json][timeout:15];way["highway"](' + bbox + ');out geom;';
       try {
-        const res = await fetch('https://overpass.kumi.systems/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) });
-        const data = await res.json();
+        let data = null;
+        for (const host of ['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter']) {
+          try {
+            const res = await fetch(host + '?data=' + encodeURIComponent(q));
+            if (!res.ok) continue;
+            data = await res.json();
+            if (data && data.elements && data.elements.length) break;
+          } catch (e) {}
+        }
+        if (!data) return;
         if (session !== currentDrawSession) return;
         for (const el of (data.elements || [])) {
           if (!el.geometry) continue;
@@ -4575,7 +4583,7 @@
 
         if (allCoords.length >= 3) {
           const hullPoints = calculateConvexHull(allCoords);
-          const expandedHull = expandPolygonHull(hullPoints, 68);
+          const expandedHull = expandPolygonHull(hullPoints, 34);
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
@@ -4595,7 +4603,7 @@
         if (!fitBounds || focusedAddr) return;
         if (allCoords.length >= 3) {
           const fit = new kakao.maps.LatLngBounds();
-          expandPolygonHull(calculateConvexHull(allCoords), 68).forEach(pt => fit.extend(pt));
+          expandPolygonHull(calculateConvexHull(allCoords), 34).forEach(pt => fit.extend(pt));
           map.setBounds(fit, 30);
         } else if (boundedPinCount > 1 && currentBounds) {
             map.setBounds(currentBounds, 55);
