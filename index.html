@@ -4412,52 +4412,44 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 네비게이션처럼 1번 집에서 마지막 집까지, 중간 핀들을 거쳐 차가 가는 길을 표시합니다.
-    async function drawRoadRoute(points, session) {
-      const drawPath = rawPath => {
-        // 1번에서 시작해 마지막 번호에서 끝나도록 앞뒤를 잘라냅니다.
-        const dist2 = (a, b) => (a.getLat()-b.getLat())**2 + (a.getLng()-b.getLng())**2;
-        let startIdx = 0, endIdx = rawPath.length - 1, best = 1e9;
-        rawPath.forEach((pt, i) => { const d = dist2(pt, points[0]); if (d < best) { best = d; startIdx = i; } });
-        best = 1e9;
-        rawPath.forEach((pt, i) => { if (i < startIdx) return; const d = dist2(pt, points[points.length-1]); if (d < best) { best = d; endIdx = i; } });
-        const path = rawPath.slice(startIdx, endIdx + 1);
-        if (path.length >= 2 && session === currentDrawSession) routeLines.push(new kakao.maps.Polyline({
-          map: map, path: path, strokeWeight: 5,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        }));
-      };
-      // 카카오내비 길찾기 (한국 도로 데이터)
+    // 네비게이션으로 1→2, 2→3, ... 구간마다 경로 좌표를 잡아 하나로 합칩니다.
+    async function naviSegment(a, b) {
+      const fmt = pt => pt.getLng() + ',' + pt.getLat();
       try {
-        const fmt = pt => pt.getLng() + ',' + pt.getLat();
-        const waypoints = points.slice(1, -1).slice(0, 30).map(fmt).join('|');
-        const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(points[0]) +
-          '&destination=' + fmt(points[points.length - 1]) +
-          (waypoints ? '&waypoints=' + encodeURIComponent(waypoints) : '') +
-          '&priority=RECOMMEND&car_type=1';
+        const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(a) +
+          '&destination=' + fmt(b) + '&priority=RECOMMEND&car_type=1';
         const res = await fetch(url, { headers: { 'Authorization': 'KakaoAK e41e9b55de02ad81ebeb00e3721d52e2' } });
         const data = await res.json();
         const route = data.routes && data.routes[0];
         if (route && route.result_code === 0) {
           let path = [];
-          for (const section of route.sections) {
-            for (const road of section.roads) {
-              const v = road.vertexes;
-              for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
-            }
+          for (const section of route.sections) for (const road of section.roads) {
+            const v = road.vertexes;
+            for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
           }
-          if (path.length >= 2) { drawPath(path); return; }
+          if (path.length >= 2) return path;
         }
       } catch (e) {}
-      // 실패하면 기존 길찾기로 대체
       try {
-        const coordStr = points.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
-        const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
+        const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson');
         const data = await res.json();
-        if (data.routes && data.routes[0]) {
-          drawPath(data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0])));
-        }
+        if (data.routes && data.routes[0]) return data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
       } catch (e) {}
+      return null;
+    }
+    async function drawRoadRoute(points, session) {
+      let fullPath = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        if (session !== currentDrawSession) return;
+        const seg = await naviSegment(points[i], points[i + 1]);
+        if (!seg) continue;
+        fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
+      }
+      if (fullPath.length < 2 || session !== currentDrawSession) return;
+      routeLines.push(new kakao.maps.Polyline({
+        map: map, path: fullPath, strokeWeight: 5,
+        strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+      }));
     }
 
     // 지도 전체 그리기
