@@ -1271,6 +1271,7 @@
         <div class="zone-search-box">
           <input type="text" id="zoneTitleSearchInput" placeholder="🔍 구역제목·번호·주소 검색" oninput="onZoneTitleSearchInput()">
           <button type="button" id="btnClearZoneSearch" class="btn-clear-zone-search" onclick="clearZoneTitleSearch()" title="검색어 지우기">✕</button>
+          <button type="button" id="btnNextSearch" class="btn-clear-zone-search" onclick="nextSearchMatch()" title="다음 검색 결과" style="display:none;">다음 ▶</button>
         </div>
         <select id="selZone" class="select-btn" onchange="onZoneChange()"></select>
         <button type="button" id="btnZoneOrderDropdownToggle" onclick="toggleZoneOrderPopover()">
@@ -2003,6 +2004,19 @@
       const text = title + '\n#' + (idx + 1) + '. ' + fullAddr + (memoText ? '\n메모: ' + memoText : '');
       if (navigator.share) { try { await navigator.share({ title, text }); } catch (e) {} }
       else { try { await navigator.clipboard.writeText(text); alert('복사됐어요. 붙여넣어 공유하세요.'); } catch (e) { alert(text); } }
+    }
+    function nextSearchMatch() {
+      const list = window._searchMatches || [];
+      if (!list.length) return;
+      window._searchMatchPos = ((window._searchMatchPos || 0) + 1) % list.length;
+      const m = list[window._searchMatchPos];
+      const zSelect = document.getElementById('selZone');
+      if (zSelect && zSelect.value !== m.compId) { zSelect.value = m.compId; onZoneChange(); }
+      setTimeout(() => {
+        const card = document.getElementById('card-addr-' + m.idx);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        focusSingleAddress(m.addr, m.idx);
+      }, 120);
     }
     function goHome() {
       document.getElementById('main-app').style.display = 'none';
@@ -3982,6 +3996,9 @@
         });
         // 구역 제목/번호 일치 우선, 그 다음 주소 일치 순으로 정렬 (기존 번호 순서 유지)
         enriched.sort((a, b) => {
+          const exactA = /^\d+$/.test(q) && parseInt(a.data.globalNum || '0', 10) === parseInt(q, 10);
+          const exactB = /^\d+$/.test(q) && parseInt(b.data.globalNum || '0', 10) === parseInt(q, 10);
+          if (exactA !== exactB) return exactA ? -1 : 1;
           if (a.titleMatch !== b.titleMatch) return a.titleMatch ? -1 : 1;
           return parseInt(a.data.globalNum || '9999', 10) - parseInt(b.data.globalNum || '9999', 10);
         });
@@ -4016,7 +4033,11 @@
         curZoneKey = "";
       }
 
-      if (q && chosenAddrMatches.length > 0) {
+      window._searchMatches = allItems.flatMap(it => (it.addrMatches || []).map(m => ({ compId: it.compositeId, idx: m.idx, addr: m.addr })));
+      window._searchMatchPos = 0;
+      const nextBtn = document.getElementById('btnNextSearch');
+      if (nextBtn) nextBtn.style.display = (q && window._searchMatches.length > 1) ? 'inline-block' : 'none';
+      if (q && chosenAddrMatches.length > 0 && !(/^\d+$/.test(q) && parseInt(chosenAddrMatches.length ? '0' : '0', 10) === 0 && allItems[0] && parseInt(allItems[0].data.globalNum || '0', 10) === parseInt(q, 10))) {
         pendingSearchFocusIdx = chosenAddrMatches[0].idx;
       } else {
         pendingSearchFocusIdx = null;
