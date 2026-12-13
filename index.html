@@ -12,6 +12,11 @@
 
   <!-- 매니페스트 연결 -->
   <link rel="manifest" href="manifest.json">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
 
   <!-- 모바일 및 브라우저 아이콘 연결 -->
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
@@ -4543,9 +4548,6 @@
   </div>
   <script>
     (function () {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
-      }
       var banner = document.getElementById('installBanner');
       var deferredPrompt = null;
       var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -4585,6 +4587,11 @@
           return;
         }
         var ua = navigator.userAgent;
+        if (/KAKAOTALK|Instagram|FBAN|FBAV|Line\//i.test(ua)) {
+          // 인앱 브라우저에서는 설치가 안 되므로 크롬으로 엽니다.
+          location.href = 'intent://blash4u.github.io/ammap/index.html#Intent;scheme=https;package=com.android.chrome;end';
+          return;
+        }
         if (/iPhone|iPad|iPod/i.test(ua)) {
           alert('아래 공유 버튼(□↑)을 누른 뒤\n"홈 화면에 추가"를 선택해 주세요.');
         } else if (/SamsungBrowser/i.test(ua)) {
