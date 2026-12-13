@@ -4455,7 +4455,7 @@
         let fullPath = [];
         for (const chunk of chunks) {
           const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
-          const url = 'https://router.project-osrm.org/route/v1/foot/' + coordStr + '?overview=full&geometries=geojson';
+          const url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson';
           const res = await fetch(url);
           const data = await res.json();
           if (!data.routes || !data.routes[0]) throw new Error('no route');
