@@ -4519,13 +4519,30 @@
       } catch (e) {}
       return null;
     }
-    async function drawRoadRoute(points, session) {
+    function pointInPolygon(pt, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i].getLng(), yi = polygon[i].getLat();
+        const xj = polygon[j].getLng(), yj = polygon[j].getLat();
+        if (((yi > pt.getLat()) !== (yj > pt.getLat())) &&
+            (pt.getLng() < (xj - xi) * (pt.getLat() - yi) / (yj - yi) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    async function drawRoadRoute(points, session, hull) {
       const jobs = points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1]).then(seg => {
         if (!seg || session !== currentDrawSession) return;
-        routeLines.push(new kakao.maps.Polyline({
-          map: map, path: seg, strokeWeight: 5,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        }));
+        // 붉은 선 안의 도로만 표시합니다.
+        let run = [];
+        const flush = () => {
+          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
+            map: map, path: run, strokeWeight: 5,
+            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+          }));
+          run = [];
+        };
+        for (const p of seg) { if (!hull || pointInPolygon(p, hull)) run.push(p); else flush(); }
+        flush();
       }));
       await Promise.all(jobs);
     }
@@ -4556,6 +4573,8 @@
           const hullPoints = calculateConvexHull(allCoords);
           const expandedHull = expandPolygonHull(hullPoints, 22);
 
+          const routePath = orderedCoords.filter(Boolean);
+          if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
