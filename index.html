@@ -1992,6 +1992,18 @@
       const key = 'ammap_draw_' + (document.getElementById('zoneSelect')?.value || 'zone');
       localStorage.removeItem(key);
     }
+    async function shareHouse(idx) {
+      const zone = getCurrentZoneObject();
+      if (!zone || !zone.addrs[idx]) return;
+      const shortAddr = zone.addrs[idx];
+      const fullAddr = getFullAddr(shortAddr);
+      const safeKey = fullAddr.replace(/[.#$[\]\/]/g, '_');
+      const memoText = globalMemos[safeKey] || '';
+      const title = zone.newSubTitle || zone.title || '구역카드';
+      const text = title + '\n#' + (idx + 1) + '. ' + fullAddr + (memoText ? '\n메모: ' + memoText : '');
+      if (navigator.share) { try { await navigator.share({ title, text }); } catch (e) {} }
+      else { try { await navigator.clipboard.writeText(text); alert('복사됐어요. 붙여넣어 공유하세요.'); } catch (e) { alert(text); } }
+    }
     function goHome() {
       document.getElementById('main-app').style.display = 'none';
       document.getElementById('login-screen').style.display = 'flex';
@@ -4127,6 +4139,7 @@
             <button class="inplace-del-btn" onclick="event.stopPropagation(); deleteHouseInPlace(${idx})">삭제</button>
             <div class="btn-wrap" onclick="event.stopPropagation()">
               <button class="btn-memo" onclick="openMemoModal('${shortAddr}', ${idx})">📝</button>
+              <button class="btn-memo" onclick="shareHouse(${idx})" title="공유">🔗</button>
               <button id="btn-check-${idx}" class="btn-check ${isDone ? 'completed' : ''}" onclick="toggleDone('${shortAddr}', ${idx})">${isDone ? '완료' : '미방문'}</button>
             </div>
           </div>
