@@ -1317,7 +1317,7 @@
 
     <div class="info-bar">
       <div class="info-bar-top">
-        <button id="btnAllPins" class="btn-all-pins" onclick="showAllPins()">전체 가구 한눈에 보기 📍</button>
+        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()">전체 가구 보기 해제 📍</button>
         <button id="btnRoadToggle2" class="btn-all-pins" onclick="toggleRoadLines()">도로 숨기기 🛣️</button>
         <div class="status-actions">
           <span class="pin-counter" id="pinCount">가구: 0개</span>
@@ -1534,7 +1534,7 @@
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
     let focusedAddr = null, currentDrawSession = 0;
-    let isAllPinsHighlighted = false;
+    let isAllPinsHighlighted = true;
     let pendingSearchFocusIdx = null;
     
     let currentUser = ""; 
@@ -4087,11 +4087,11 @@
       }
       focusedAddr = null;
       if (!preserveMapView) {
-        isAllPinsHighlighted = false;
+        isAllPinsHighlighted = true;
         const btnAll = document.getElementById('btnAllPins');
         if (btnAll) {
-          btnAll.classList.remove('active');
-          btnAll.innerText = '전체 가구 한눈에 보기 📍';
+          btnAll.classList.add('active');
+          btnAll.innerText = '전체 가구 보기 해제 📍';
         }
       } 
       renderCurrentList();
@@ -4619,15 +4619,16 @@
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
+          const outer = [new kakao.maps.LatLng(37,125), new kakao.maps.LatLng(37,128), new kakao.maps.LatLng(35,128), new kakao.maps.LatLng(35,125)];
           zonePolygon = new kakao.maps.Polygon({
             map: map,
-            path: expandedHull,
+            path: [outer, expandedHull],
             strokeWeight: 2.5,
             strokeColor: '#f43f5e',
             strokeOpacity: 0.85,
             strokeStyle: 'solid',
-            fillColor: '#fda4af',
-            fillOpacity: 0,
+            fillColor: '#ffffff',
+            fillOpacity: 0.55,
             clickable: false
           });
         }
