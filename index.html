@@ -4412,11 +4412,12 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 네비게이션으로 1→2, 2→3, ... 구간마다 경로 좌표를 잡아 하나로 합칩니다.
+    // 네비게이션으로 1→2, 2→3, ... 구간마다 차량 경로 좌표를 잡아 표시합니다.
+    // 마지막 번호에서 1번으로 돌아오는 구간은 만들지 않습니다.
+    // 집까지 걸어가는 구간은 표시하지 않고, 차가 가는 도로만 표시합니다.
     async function naviSegment(a, b) {
       const fmt = pt => pt.getLng() + ',' + pt.getLat();
-      const candidates = [];
-      // 카카오내비
+      // 카카오내비 실제 안내 경로를 그대로 사용합니다.
       try {
         const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(a) +
           '&destination=' + fmt(b) + '&priority=RECOMMEND&car_type=1';
@@ -4429,40 +4430,34 @@
             const v = road.vertexes;
             for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
           }
-          if (path.length >= 2) candidates.push({ path, distance: route.summary.distance });
+          if (path.length >= 2) return path;
         }
       } catch (e) {}
-      // 차량/도보 경로 중 짧은 쪽
-      for (const base of [
-        'https://router.project-osrm.org/route/v1/driving/',
-        'https://routing.openstreetmap.de/routed-foot/route/v1/driving/'
-      ]) {
-        try {
-          const res = await fetch(base + fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson');
-          const data = await res.json();
-          if (data.routes && data.routes[0]) candidates.push({
-            path: data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0])),
-            distance: data.routes[0].distance
-          });
-        } catch (e) {}
-      }
-      if (!candidates.length) return null;
-      candidates.sort((x, y) => x.distance - y.distance);
-      return candidates[0].path;
+      // 카카오내비가 실패한 구간만 차량용 경로로 대체합니다. 도보 경로는 쓰지 않습니다.
+      try {
+        const res = await fetch('https://router.project-osrm.org/route/v1/driving/' +
+          fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson');
+        const data = await res.json();
+        if (data.routes && data.routes[0]) {
+          const path = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
+          if (path.length >= 2) return path;
+        }
+      } catch (e) {}
+      return null;
     }
     async function drawRoadRoute(points, session) {
-      let fullPath = [];
+      // 구간을 하나의 좌표 배열로 이어 붙이면 구간 끝과 다음 구간 시작 사이에
+      // 직선(걷는 구간처럼 보이는 선)이 생기므로, 구간마다 따로 그립니다.
+      // 실패한 구간은 직선으로 메우지 않고 비워 둡니다.
       for (let i = 0; i < points.length - 1; i++) {
         if (session !== currentDrawSession) return;
         const seg = await naviSegment(points[i], points[i + 1]);
-        if (!seg) continue;
-        fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
+        if (!seg || session !== currentDrawSession) continue;
+        routeLines.push(new kakao.maps.Polyline({
+          map: map, path: seg, strokeWeight: 5,
+          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+        }));
       }
-      if (fullPath.length < 2 || session !== currentDrawSession) return;
-      routeLines.push(new kakao.maps.Polyline({
-        map: map, path: fullPath, strokeWeight: 5,
-        strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-      }));
     }
 
     // 지도 전체 그리기
