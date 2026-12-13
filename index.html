@@ -4447,7 +4447,14 @@
       }
       if (!candidates.length) return null;
       candidates.sort((x, y) => x.distance - y.distance);
-      return candidates[0].path;
+      // 출발 핀에서 가장 가까운 지점부터, 도착 핀에서 가장 가까운 지점까지만 남깁니다.
+      const raw = candidates[0].path;
+      const d2 = (pt, pin) => (pt.getLat()-pin.getLat())**2 + (pt.getLng()-pin.getLng())**2;
+      let si = 0, ei = raw.length - 1, best = 1e9;
+      raw.forEach((pt, i) => { const d = d2(pt, a); if (d < best) { best = d; si = i; } });
+      best = 1e9;
+      raw.forEach((pt, i) => { if (i < si) return; const d = d2(pt, b); if (d < best) { best = d; ei = i; } });
+      return raw.slice(si, ei + 1);
     }
     async function drawRoadRoute(points, session) {
       for (let i = 0; i < points.length - 1; i++) {
