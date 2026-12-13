@@ -4489,7 +4489,7 @@
     const routeCache = {};
     async function naviSegment(a, b) {
       const fmt = pt => pt.getLng() + ',' + pt.getLat();
-      const cacheKey = fmt(a) + '>' + fmt(b);
+      const cacheKey = 'foot2_' + fmt(a) + '>' + fmt(b);
       if (routeCache[cacheKey]) return routeCache[cacheKey];
       try {
         const saved = JSON.parse(localStorage.getItem('ammap_route_' + cacheKey) || 'null');
@@ -4499,22 +4499,16 @@
         }
       } catch (e) {}
       try {
-        const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(a) +
-          '&destination=' + fmt(b) + '&priority=RECOMMEND&car_type=1';
-        const res = await fetch(url, { headers: { 'Authorization': 'KakaoAK 725dfa6430c83b2302e43f3eee94c69e' } });
+        // 차량 통행 방향(일방통행)을 무시하고 도보 경로로 길을 찾습니다.
+        const url = 'https://router.project-osrm.org/route/v1/foot/' + fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson';
+        const res = await fetch(url);
         const data = await res.json();
-        const route = data.routes && data.routes[0];
-        if (route && route.result_code === 0) {
-          let path = [];
-          for (const section of route.sections) for (const road of section.roads) {
-            const v = road.vertexes;
-            for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
-          }
-          if (path.length >= 2) {
-            routeCache[cacheKey] = path;
-            try { localStorage.setItem('ammap_route_' + cacheKey, JSON.stringify(path.map(pt => [pt.getLat(), pt.getLng()]))); } catch (e) {}
-            return path;
-          }
+        const coords = data.routes && data.routes[0] && data.routes[0].geometry.coordinates;
+        if (coords && coords.length >= 2) {
+          const path = coords.map(c => new kakao.maps.LatLng(c[1], c[0]));
+          routeCache[cacheKey] = path;
+          try { localStorage.setItem('ammap_route_' + cacheKey, JSON.stringify(path.map(pt => [pt.getLat(), pt.getLng()]))); } catch (e) {}
+          return path;
         }
       } catch (e) {}
       return null;
