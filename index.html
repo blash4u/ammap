@@ -1446,6 +1446,14 @@
         window.ZONE_DATABASE = data;
         window._BASE_ZONE_DATABASE = null;
         normalizeAddrs(data);
+        try {
+          const [czSnap, pcSnap] = await Promise.all([
+            db.ref('custom_zones').once('value'),
+            db.ref('custom_pin_coords').once('value')
+          ]);
+          globalCustomZones = czSnap.val() || {};
+          globalPinCoords = pcSnap.val() || {};
+        } catch (e) { /* 동기화 리스너가 곧 채웁니다 */ }
         formatZoneData();
         zoneDataLoaded = true;
         if (!firebaseSyncStarted) { initFirebaseGlobalSync(); firebaseSyncStarted = true; }
@@ -1864,7 +1872,18 @@
           hydrateAddrCoordCacheFromGlobal();
           bindMapClickAddHouseListener();
           document.getElementById('map-status').style.display = 'none';
-          processZoneSelection(zoneNumVal);
+          // 첫 로그인 시 지도 크기가 잡히기 전에 그리면 중심이 어긋나고 핀이 안 보일 수 있어
+          // 레이아웃이 안정된 뒤 그리고, 잠시 뒤 한 번 더 맞춥니다.
+          setTimeout(() => {
+            map.relayout();
+            processZoneSelection(zoneNumVal);
+            setTimeout(() => {
+              if (document.getElementById('main-app').style.display === 'flex' && !focusedAddr) {
+                map.relayout();
+                drawPinsForCurrentZone(true);
+              }
+            }, 700);
+          }, 350);
         });
       } else {
         map.relayout();
