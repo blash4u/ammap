@@ -4412,7 +4412,13 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 차가 가는 도로만 표시합니다. 집까지 걸어가는 구간은 표시하지 않습니다.
+    // 차가 가는 도로만 표시합니다. 핀에서 멀리 벗어난 우회 구간은 표시하지 않습니다.
+    function distM(a, b) {
+      const R = 6371000, rad = Math.PI / 180;
+      const dLat = (b.getLat() - a.getLat()) * rad, dLng = (b.getLng() - a.getLng()) * rad;
+      const h = Math.sin(dLat/2)**2 + Math.cos(a.getLat()*rad) * Math.cos(b.getLat()*rad) * Math.sin(dLng/2)**2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
     async function drawRoadRoute(points, session) {
       try {
         const chunks = [];
@@ -4423,17 +4429,36 @@
         let fullPath = [];
         for (const chunk of chunks) {
           const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
-          const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
-          const data = await res.json();
-          if (!data.routes || !data.routes[0]) continue;
+          let data = null;
+          for (const base of [
+            'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
+            'https://router.project-osrm.org/route/v1/driving/'
+          ]) {
+            try {
+              const res = await fetch(base + coordStr + '?overview=full&geometries=geojson');
+              const json = await res.json();
+              if (json.routes && json.routes[0]) { data = json; break; }
+            } catch (e) {}
+          }
+          if (!data) continue;
           const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
           fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
         }
-        if (fullPath.length < 2 || session !== currentDrawSession) return;
-        routeLines.push(new kakao.maps.Polyline({
-          map: map, path: fullPath, strokeWeight: 5,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        }));
+        if (session !== currentDrawSession) return;
+        // 핀 근처(150m 이내) 도로만 남깁니다.
+        let run = [];
+        const flush = () => {
+          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
+            map: map, path: run, strokeWeight: 5,
+            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+          }));
+          run = [];
+        };
+        for (const pt of fullPath) {
+          const near = points.some(pin => distM(pt, pin) < 150);
+          if (near) run.push(pt); else flush();
+        }
+        flush();
       } catch (e) {}
     }
 
