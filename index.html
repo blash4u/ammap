@@ -934,8 +934,8 @@
       font-size: 11px;
       font-weight: 900;
       line-height: 1;
-      min-width: 22px;
-      height: 22px;
+      min-width: 19px;
+      height: 19px;
       padding: 0 4px;
       border-radius: 9999px;
       border: 2px solid #ffffff; /* 선명한 흰색 외곽선 */
@@ -951,8 +951,8 @@
     .box-house-marker.start-house .badge-num {
       background-color: #ef4444 !important;
       font-size: 12px;
-      min-width: 24px;
-      height: 24px;
+      min-width: 21px;
+      height: 21px;
       box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
     }
 
@@ -1401,6 +1401,12 @@
     }
 
     async function ensureSharedAuth(nameVal) {
+      if (!firebase.auth().currentUser) {
+        await new Promise(resolve => {
+          const unsub = firebase.auth().onAuthStateChanged(() => { unsub(); resolve(); });
+          setTimeout(resolve, 2000);
+        });
+      }
       // 새로고침·재접속 시에는 비밀번호를 다시 확인하고, 홈에서 돌아온
       // 이미 인증된 본인 이름은 비밀번호 없이 시작합니다.
       const user = firebase.auth().currentUser;
@@ -4548,17 +4554,17 @@
 
         if (allCoords.length >= 3) {
           const hullPoints = calculateConvexHull(allCoords);
-          const expandedHull = expandPolygonHull(hullPoints, 45);
+          const expandedHull = expandPolygonHull(hullPoints, 22);
 
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
-            strokeWeight: 3,
+            strokeWeight: 2,
             strokeColor: '#f43f5e',
             strokeOpacity: 0.85,
             strokeStyle: 'solid',
             fillColor: '#fda4af',
-            fillOpacity: 0.16,
+            fillOpacity: 0.28,
             clickable: false
           });
         }
