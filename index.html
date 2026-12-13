@@ -4524,28 +4524,31 @@
       return inside;
     }
     async function drawRoadRoute(points, session, hull) {
-      const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
-      if (session !== currentDrawSession) return [];
-      let all = [];
-      for (const seg of segs) {
-        if (!seg) continue;
-        all = all.concat(seg);
-        let run = [], runInside = null;
-        const flush = () => {
-          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-            map: map, path: run, strokeWeight: 5,
-            strokeColor: '#2563eb', strokeOpacity: runInside ? 0.85 : 0.25, strokeStyle: 'solid'
-          }));
-          run = run.length ? [run[run.length - 1]] : [];
-        };
-        for (const pt of seg) {
-          const inside = !hull || pointInPolygon(pt, hull);
-          if (runInside !== null && inside !== runInside) flush();
-          runInside = inside; run.push(pt);
+      if (!hull || !hull.length) return;
+      const lats = hull.map(p => p.getLat()), lngs = hull.map(p => p.getLng());
+      const bbox = [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)].join(',');
+      const q = '[out:json][timeout:15];way["highway"](' + bbox + ');out geom;';
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(q) });
+        const data = await res.json();
+        if (session !== currentDrawSession) return;
+        for (const el of (data.elements || [])) {
+          if (!el.geometry) continue;
+          let run = [];
+          const flush = () => {
+            if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
+              map: map, path: run, strokeWeight: 5,
+              strokeColor: '#2563eb', strokeOpacity: 0.55, strokeStyle: 'solid'
+            }));
+            run = [];
+          };
+          for (const g of el.geometry) {
+            const pt = new kakao.maps.LatLng(g.lat, g.lon);
+            if (pointInPolygon(pt, hull)) run.push(pt); else flush();
+          }
+          flush();
         }
-        flush();
-      }
-      return all;
+      } catch (e) {}
     }
 
     // 지도 전체 그리기
