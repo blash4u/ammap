@@ -4449,10 +4449,19 @@
         let fullPath = [];
         for (const chunk of chunks) {
           const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
-          const url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson';
-          const res = await fetch(url);
-          const data = await res.json();
-          if (!data.routes || !data.routes[0]) continue;
+          // 차량용 경로는 일방통행에서 빙 돌므로 도보 경로를 먼저 씁니다. 골목은 들어갔다 나옵니다.
+          let data = null;
+          for (const base of [
+            'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
+            'https://router.project-osrm.org/route/v1/driving/'
+          ]) {
+            try {
+              const res = await fetch(base + coordStr + '?overview=full&geometries=geojson');
+              const json = await res.json();
+              if (json.routes && json.routes[0]) { data = json; break; }
+            } catch (e) { /* 다음 경로로 시도 */ }
+          }
+          if (!data) continue;
           const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
           fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
         }
