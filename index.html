@@ -4420,7 +4420,7 @@
       try {
         const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(a) +
           '&destination=' + fmt(b) + '&priority=RECOMMEND&car_type=1';
-        const res = await fetch(url, { headers: { 'Authorization': 'KakaoAK e41e9b55de02ad81ebeb00e3721d52e2' } });
+        const res = await fetch(url, { headers: { 'Authorization': 'KakaoAK 725dfa6430c83b2302e43f3eee94c69e' } });
         const data = await res.json();
         const route = data.routes && data.routes[0];
         if (route && route.result_code === 0) {
