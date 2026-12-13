@@ -1516,7 +1516,8 @@
     let houseBoxesMap = {};        
     let activeFocusOverlay = null; 
     let zonePolygon = null;
-    let routeLine = null;        
+    let routeLine = null;
+    let routeLines = [];        
     let currentBounds = null;      
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
@@ -4344,6 +4345,7 @@
       if (activeFocusOverlay) { activeFocusOverlay.setMap(null); activeFocusOverlay = null; }
       if (zonePolygon) { zonePolygon.setMap(null); zonePolygon = null; }
       if (routeLine) { routeLine.setMap(null); routeLine = null; }
+      routeLines.forEach(l => l.setMap(null)); routeLines = [];
     }
 
     // 최외곽 경계선 계산 및 버퍼 확장 알고리즘
@@ -4436,36 +4438,25 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 번호 순서대로 실제 지도 길을 따라 경로를 그립니다.
+    // 번호 순서대로, 핀과 핀 근처의 도로를 최단거리로 이어 그립니다.
+    // 길이 없는 구간은 그리지 않고 무시합니다.
     async function drawRoadRoute(points, session) {
-      const drawLine = path => {
+      for (let i = 0; i < points.length - 1; i++) {
         if (session !== currentDrawSession) return;
-        if (routeLine) routeLine.setMap(null);
-        routeLine = new kakao.maps.Polyline({
-          map: map, path: path, strokeWeight: 4,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        });
-      };
-      try {
-        const chunks = [];
-        for (let i = 0; i < points.length; i += 24) {
-          chunks.push(points.slice(i, i + 25));
-          if (i + 25 >= points.length) break;
-        }
-        let fullPath = [];
-        for (const chunk of chunks) {
-          const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
+        const a = points[i], b = points[i + 1];
+        try {
+          const coordStr = a.getLng() + ',' + a.getLat() + ';' + b.getLng() + ',' + b.getLat();
           const url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson';
           const res = await fetch(url);
           const data = await res.json();
-          if (!data.routes || !data.routes[0]) throw new Error('no route');
+          if (!data.routes || !data.routes[0]) continue;
           const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-          fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
-        }
-        if (fullPath.length >= 2) { drawLine(fullPath); return; }
-        throw new Error('empty');
-      } catch (e) {
-        drawLine(points);
+          if (seg.length < 2 || session !== currentDrawSession) continue;
+          routeLines.push(new kakao.maps.Polyline({
+            map: map, path: seg, strokeWeight: 4,
+            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+          }));
+        } catch (e) { /* 길 없는 구간은 무시 */ }
       }
     }
 
