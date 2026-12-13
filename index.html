@@ -4523,17 +4523,27 @@
       }
       return inside;
     }
-    async function drawRoadRoute(points, session) {
+    async function drawRoadRoute(points, session, hull) {
       const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
       if (session !== currentDrawSession) return [];
       let all = [];
       for (const seg of segs) {
         if (!seg) continue;
         all = all.concat(seg);
-        routeLines.push(new kakao.maps.Polyline({
-          map: map, path: seg, strokeWeight: 5,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        }));
+        let run = [], runInside = null;
+        const flush = () => {
+          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
+            map: map, path: run, strokeWeight: 5,
+            strokeColor: '#2563eb', strokeOpacity: runInside ? 0.85 : 0.25, strokeStyle: 'solid'
+          }));
+          run = run.length ? [run[run.length - 1]] : [];
+        };
+        for (const pt of seg) {
+          const inside = !hull || pointInPolygon(pt, hull);
+          if (runInside !== null && inside !== runInside) flush();
+          runInside = inside; run.push(pt);
+        }
+        flush();
       }
       return all;
     }
@@ -4565,7 +4575,7 @@
           const expandedHull = expandPolygonHull(hullPoints, 99);
 
           const routePath = orderedCoords.filter(Boolean);
-          if (routePath.length >= 2) drawRoadRoute(routePath, session);
+          if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
