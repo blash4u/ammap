@@ -601,10 +601,10 @@
 
     #printZoneAddressSheet, #adminZoneStatsPrintSheet { display: none !important; }
     @media print {
-      @page { size: A4 landscape; margin: 5mm; }
+      @page { size: A4 portrait; margin: 5mm; }
       body:not(.printing-admin-stats) {
-        width: 287mm !important;
-        height: 200mm !important;
+        width: 200mm !important;
+        height: 141mm !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
@@ -623,8 +623,8 @@
       }
       body:not(.printing-admin-stats) #main-app {
         display: block !important;
-        width: 287mm !important;
-        height: 200mm !important;
+        width: 200mm !important;
+        height: 141mm !important;
         overflow: hidden !important;
       }
       body:not(.printing-admin-stats) #map-wrapper,
