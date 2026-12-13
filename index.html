@@ -1300,9 +1300,11 @@
     <!-- 지도 영역 -->
     <div id="map-wrapper">
       <div id="map"></div>
+      <canvas id="drawMemoCanvas" style="display:none;position:absolute;inset:0;z-index:20;touch-action:none;"></canvas>
       <div class="fs-top-controls">
         <div id="fsZoneBadge" class="fs-zone-badge">안면도 구역카드</div>
         <div class="fs-btn-group">
+          <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
           <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
           <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
         </div>
@@ -1959,6 +1961,27 @@
       };
       wrapper.addEventListener('pointerup', endPointer, true);
       wrapper.addEventListener('pointercancel', endPointer, true);
+    }
+
+
+    let drawMemoOn = false;
+    function toggleDrawMemo() {
+      const canvas = document.getElementById('drawMemoCanvas');
+      const wrapper = document.getElementById('map-wrapper');
+      drawMemoOn = !drawMemoOn;
+      if (!drawMemoOn) { canvas.style.display = 'none'; return; }
+      canvas.width = wrapper.clientWidth; canvas.height = wrapper.clientHeight;
+      canvas.style.display = 'block';
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#dc2626';
+      const key = 'ammap_draw_' + (document.getElementById('zoneSelect')?.value || 'zone');
+      const saved = localStorage.getItem(key);
+      if (saved) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0); img.src = saved; }
+      let drawing = false;
+      canvas.onpointerdown = e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+      canvas.onpointermove = e => { if (!drawing) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); };
+      canvas.onpointerup = () => { drawing = false; try { localStorage.setItem(key, canvas.toDataURL()); } catch (err) {} };
+      canvas.ondblclick = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); localStorage.removeItem(key); };
     }
 
     function goHome() {
@@ -4478,10 +4501,6 @@
         if (session !== currentDrawSession) return;
         if (map) { map.setDraggable(true); map.setZoomable(true); }
 
-        const routePath = orderedCoords.filter(Boolean);
-        if (routePath.length >= 2) {
-          drawRoadRoute(routePath, session);
-        }
 
         if (allCoords.length >= 3) {
           const hullPoints = calculateConvexHull(allCoords);
