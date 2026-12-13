@@ -4455,6 +4455,19 @@
       });
     }
 
+    function roundedOutline(coords, radiusMeters) {
+      const samples = [];
+      for (const c of coords) {
+        for (let i = 0; i < 24; i++) {
+          const a = i / 24 * Math.PI * 2;
+          samples.push(new kakao.maps.LatLng(
+            c.getLat() + Math.sin(a) * radiusMeters / 111000,
+            c.getLng() + Math.cos(a) * radiusMeters / 88000));
+        }
+      }
+      return calculateConvexHull(samples);
+    }
+
     // 사각 테두리 없이 단정한 번호 뱃지만 생성
     function addHouseBoxOverlay(shortAddr, fullAddr, pos, idx) {
       const safeKey = fullAddr.replace(/[.#$[\]\/]/g, '_'); 
@@ -4528,6 +4541,11 @@
       const lats = hull.map(p => p.getLat()), lngs = hull.map(p => p.getLng());
       const bbox = [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)].join(',');
       const q = '[out:json][timeout:15];way["highway"](' + bbox + ');out geom;';
+      const cacheKey = 'ammap_roads_' + bbox;
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (cached) { drawRoadElements(cached, session, hull); return; }
+      } catch (e) {}
       try {
         let data = null;
         for (const host of ['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter']) {
@@ -4539,8 +4557,13 @@
           } catch (e) {}
         }
         if (!data) return;
+        try { localStorage.setItem(cacheKey, JSON.stringify(data.elements || [])); } catch (e) {}
+        drawRoadElements(data.elements || [], session, hull);
+      } catch (e) {}
+    }
+    function drawRoadElements(elements, session, hull) {
         if (session !== currentDrawSession) return;
-        for (const el of (data.elements || [])) {
+        for (const el of elements) {
           if (!el.geometry) continue;
           let run = [];
           const flush = () => {
@@ -4556,7 +4579,6 @@
           }
           flush();
         }
-      } catch (e) {}
     }
 
     // 지도 전체 그리기
@@ -4582,8 +4604,7 @@
 
 
         if (allCoords.length >= 3) {
-          const hullPoints = calculateConvexHull(allCoords);
-          const expandedHull = expandPolygonHull(hullPoints, 34);
+          const expandedHull = roundedOutline(allCoords, 60);
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
@@ -4603,7 +4624,7 @@
         if (!fitBounds || focusedAddr) return;
         if (allCoords.length >= 3) {
           const fit = new kakao.maps.LatLngBounds();
-          expandPolygonHull(calculateConvexHull(allCoords), 34).forEach(pt => fit.extend(pt));
+          roundedOutline(allCoords, 60).forEach(pt => fit.extend(pt));
           map.setBounds(fit, 30);
         } else if (boundedPinCount > 1 && currentBounds) {
             map.setBounds(currentBounds, 55);
