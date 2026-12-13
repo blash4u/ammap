@@ -4,7 +4,12 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "database.rules.json",
+      "data_*.js"
     ]
+  },
+  "database": {
+    "rules": "database.rules.json"
   }
 }

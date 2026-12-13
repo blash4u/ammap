@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>전화구역</title>
 
-  <!-- 전화구역 전용 데이터 로드 -->
-  <script type="text/javascript" src="data_phone.js"></script>
+  <!-- 전화구역 데이터는 인증 후 Firebase RTDB(phone_zone_database)에서 불러옵니다 -->
 
   <!-- Firebase v8 로드 -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-analytics.js"></script>
 
@@ -507,11 +507,16 @@
         <input type="text" id="inputName" placeholder="이름을 입력하세요">
       </div>
       <div class="input-group">
+        <label>공용 비밀번호</label>
+        <input type="password" id="inputPassword" placeholder="공용 비밀번호를 입력하세요" autocomplete="current-password">
+      </div>
+      <div class="input-group">
         <label>구역번호 (숫자만 입력 가능)</label>
         <input type="number" id="inputZoneNum" placeholder="구역번호를 입력하세요">
       </div>
       
       <button class="btn-start" onclick="startApp()">시 작</button>
+      <button type="button" onclick="logoutShared()" style="margin-top:10px;background:none;border:none;color:rgba(255,255,255,0.75);font-size:12px;text-decoration:underline;cursor:pointer;">이 기기에서 로그인 해제</button>
 
       <!-- 최근 방문 및 최종 완료 표기 -->
       <div class="recent-visit" id="recentVisitDisplay">
@@ -667,6 +672,125 @@
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
+    // ==========================================
+    // 인증 (공용 비밀번호 / 관리자 비밀번호)
+    // 실제 계정은 Firebase 콘솔 Authentication에서 생성합니다.
+    // ==========================================
+    const SHARED_AUTH_EMAIL = "shared@anmyeon-map.app";
+    const ADMIN_AUTH_EMAIL = "admin@anmyeon-map.app";
+    let isAdminAuthenticated = false;
+    let firebaseSyncStarted = false;
+    let zoneDataLoaded = false;
+
+    async function signInFixedEmail(email, password, persistence) {
+      // 공용 로그인은 기기에 유지해 매번 비밀번호를 입력하지 않게 합니다.
+      await firebase.auth().setPersistence(persistence || firebase.auth.Auth.Persistence.LOCAL);
+      return firebase.auth().signInWithEmailAndPassword(email, password);
+    }
+
+    async function logoutShared() {
+      localStorage.removeItem('phone_ammap_active_session');
+      sessionStorage.removeItem('phone_ammap_active_session');
+      try { await firebase.auth().signOut(); } catch (e) {}
+      location.reload();
+    }
+
+    async function ensureSharedAuth() {
+      const user = firebase.auth().currentUser;
+      if (user && (user.email === SHARED_AUTH_EMAIL || user.email === ADMIN_AUTH_EMAIL)) return true;
+      const pwdEl = document.getElementById('inputPassword');
+      const password = pwdEl ? pwdEl.value : "";
+      if (!password) { alert("공용 비밀번호를 입력해주세요."); return false; }
+      try {
+        await signInFixedEmail(SHARED_AUTH_EMAIL, password);
+        if (pwdEl) pwdEl.value = "";
+        return true;
+      } catch (e) {
+        alert("공용 비밀번호가 일치하지 않습니다.");
+        return false;
+      }
+    }
+
+    // 관리자 인증: 공용 세션이 있으면 별도 앱으로 검증만 하고 즉시 로그아웃해
+    // 공용 세션을 건드리지 않습니다. 세션이 없으면 관리자 계정으로 직접 로그인합니다.
+    async function ensureAdminAuth() {
+      const user = firebase.auth().currentUser;
+      if (user && user.email === ADMIN_AUTH_EMAIL) { isAdminAuthenticated = true; return true; }
+      const password = prompt("관리자 비밀번호를 입력하세요:");
+      if (password === null) return false;
+      try {
+        if (user) {
+          const adminApp = firebase.apps.find(a => a.name === 'adminAuth')
+            || firebase.initializeApp(firebaseConfig, 'adminAuth');
+          await adminApp.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
+          await adminApp.auth().signInWithEmailAndPassword(ADMIN_AUTH_EMAIL, password);
+          await adminApp.auth().signOut();
+        } else {
+          await signInFixedEmail(ADMIN_AUTH_EMAIL, password, firebase.auth.Auth.Persistence.SESSION);
+        }
+        isAdminAuthenticated = true;
+        return true;
+      } catch (e) {
+        alert("관리자 비밀번호가 일치하지 않습니다.");
+        return false;
+      }
+    }
+
+
+    // RTDB는 배열을 숫자 키 객체로 돌려줄 수 있어 addrs를 배열로 정규화
+    function normalizeAddrs(node) {
+      if (!node || typeof node !== 'object') return;
+      if (node.addrs && !Array.isArray(node.addrs)) {
+        node.addrs = Object.keys(node.addrs).sort((a,b)=>Number(a)-Number(b)).map(k=>node.addrs[k]);
+      }
+      Object.values(node).forEach(normalizeAddrs);
+    }
+
+    async function ensureDataLoaded() {
+      if (zoneDataLoaded) return true;
+      try {
+        const snap = await db.ref('phone_zone_database').once('value');
+        const data = snap.val();
+        if (!data || Object.keys(data).length === 0) {
+          alert("구역 데이터를 불러올 수 없습니다. 관리자에게 문의하세요.");
+          return false;
+        }
+        window.PHONE_ZONE_DATABASE = data;
+        
+        normalizeAddrs(data);
+        formatZoneData();
+        zoneDataLoaded = true;
+        if (!firebaseSyncStarted) { initFirebaseGlobalSync(); firebaseSyncStarted = true; }
+        return true;
+      } catch (e) {
+        alert("데이터를 불러오지 못했습니다. 관리자에게 문의하세요.");
+        return false;
+      }
+    }
+
+    async function checkPublisherName(nameVal, sessionKey) {
+      let publishers = {};
+      try {
+        const snap = await db.ref('publishers').once('value');
+        publishers = snap.val() || {};
+      } catch (e) {
+        alert("전도인 명단을 확인하지 못했습니다. 관리자에게 문의하세요.");
+        return false;
+      }
+      globalPublishers = publishers;
+      const user = firebase.auth().currentUser;
+      if (Object.keys(publishers).length > 0 && !publishers[nameVal]
+          && !(user && user.email === ADMIN_AUTH_EMAIL)) {
+        alert("등록된 전도인이 아닙니다. 관리자에게 문의하세요.");
+        localStorage.removeItem(sessionKey); sessionStorage.removeItem(sessionKey);
+        await firebase.auth().signOut();
+        location.reload();
+        return false;
+      }
+      return true;
+    }
+
+
     let curTown = "", curVillage = "", curZoneKey = "";
     let currentUser = ""; 
     let doneMap = {}; 
@@ -707,26 +831,20 @@
     }
 
     window.onload = function() {
-      if (typeof PHONE_ZONE_DATABASE === 'undefined') {
-        alert("전화구역 데이터 파일(data_phone.js)을 불러올 수 없습니다.");
-        return;
-      }
-      formatZoneData();
-      
       const savedName = localStorage.getItem('ammap_username') || "";
       const savedZone = localStorage.getItem('phone_ammap_recentzone') || "";
-      
       document.getElementById('inputName').value = savedName;
-
       updateLoginScreenRecentInfo();
-
-      initFirebaseGlobalSync();
-      initLongPressCopy(); 
-
-      if (sessionStorage.getItem('phone_ammap_active_session') === 'true' && savedName) {
-        document.getElementById('inputZoneNum').value = savedZone;
-        startApp(); 
-      }
+      initLongPressCopy();
+      let autoStartTried = false;
+      firebase.auth().onAuthStateChanged(user => {
+        if (user && !autoStartTried
+            && localStorage.getItem('phone_ammap_active_session') === 'true' && savedName) {
+          autoStartTried = true;
+          document.getElementById('inputZoneNum').value = savedZone;
+          startApp();
+        }
+      });
     };
 
     function initFirebaseGlobalSync() {
@@ -795,18 +913,18 @@
       setTimeout(() => { toast.classList.remove('show'); }, 2500);
     }
 
-    function startApp() {
+    async function startApp() {
       const nameVal = document.getElementById('inputName').value.trim();
       let zoneNumVal = document.getElementById('inputZoneNum').value.trim();
 
       if (!nameVal) { alert("전도인 이름을 입력해주세요."); return; }
-      if (Object.keys(globalPublishers).length > 0 && !globalPublishers[nameVal]) {
-        alert("등록된 전도인이 아닙니다. 관리자에게 문의하세요."); return;
-      }
+      if (!(await ensureSharedAuth())) return;
+      if (!(await ensureDataLoaded())) return;
+      if (!(await checkPublisherName(nameVal, 'phone_ammap_active_session'))) return;
 
       currentUser = nameVal;
       localStorage.setItem('ammap_username', currentUser); 
-      sessionStorage.setItem('phone_ammap_active_session', 'true');
+      localStorage.setItem('phone_ammap_active_session', 'true');
       document.getElementById('mainHeaderTitle').innerHTML = `전도인: <span style="color:#ffffff;">${currentUser}</span>`;
 
       document.getElementById('login-screen').style.display = 'none';
@@ -1211,29 +1329,33 @@
       closeMemoModal();
     }
 
-    function openAdmin() {
-      const pwd = prompt("관리자 비밀번호를 입력하세요.");
-      if (pwd === "1234") { 
-        document.getElementById('admin-screen').style.display = 'flex';
-        document.getElementById('searchStatZone').value = '';
-        selectedStatsPhoneZoneNum = null;
-        renderOverallPhoneStats();
-        renderAdminCompletions();
-        renderAdminPublishers();
-        const dateInput = document.getElementById('manualPhoneCompDate');
-        if (dateInput && !dateInput.value) {
-          const now = new Date();
-          dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        }
-      } else if (pwd !== null) {
-        alert("비밀번호가 일치하지 않습니다.");
+    async function openAdmin() {
+      if (!(await ensureAdminAuth())) return;
+      if (!(await ensureDataLoaded())) return;
+      document.getElementById('admin-screen').style.display = 'flex';
+      document.getElementById('searchStatZone').value = '';
+      selectedStatsPhoneZoneNum = null;
+      renderOverallPhoneStats();
+      renderAdminCompletions();
+      renderAdminPublishers();
+      const dateInput = document.getElementById('manualPhoneCompDate');
+      if (dateInput && !dateInput.value) {
+        const now = new Date();
+        dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       }
     }
-    
-    function closeAdmin() { 
-      document.getElementById('admin-screen').style.display = 'none'; 
+
+    async function closeAdmin() {
+      document.getElementById('admin-screen').style.display = 'none';
       document.getElementById('adminEditList').innerHTML = '';
       document.getElementById('searchEditZone').value = '';
+      isAdminAuthenticated = false;
+      const user = firebase.auth().currentUser;
+      if (user && user.email === ADMIN_AUTH_EMAIL
+          && document.getElementById('main-app').style.display !== 'flex') {
+        await firebase.auth().signOut();
+        location.reload();
+      }
     }
 
     let selectedStatsPhoneZoneNum = null;

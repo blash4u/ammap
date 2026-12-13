@@ -17,13 +17,11 @@
   <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   
-  <!-- 행정구역별 주소 데이터 로드 -->
-  <script type="text/javascript" src="data_anmyeon.js"></script>
-  <script type="text/javascript" src="data_gonam_wonsan.js"></script>
-  <script type="text/javascript" src="data_nam.js"></script>
+  <!-- 구역 데이터는 인증 후 Firebase RTDB(zone_database)에서 불러옵니다 -->
 
   <!-- Firebase v8 로드 -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-analytics.js"></script>
 
@@ -1062,11 +1060,16 @@
         <input type="text" id="inputName" placeholder="이름을 입력하세요">
       </div>
       <div class="input-group">
+        <label>공용 비밀번호</label>
+        <input type="password" id="inputPassword" placeholder="공용 비밀번호를 입력하세요" autocomplete="current-password">
+      </div>
+      <div class="input-group">
         <label>구역번호 (숫자만 입력 가능)</label>
         <input type="number" id="inputZoneNum" placeholder="구역번호를 입력하세요">
       </div>
       
       <button class="btn-start" onclick="startApp()">시 작</button>
+      <button type="button" onclick="logoutShared()" style="margin-top:10px;background:none;border:none;color:rgba(255,255,255,0.75);font-size:12px;text-decoration:underline;cursor:pointer;">이 기기에서 로그인 해제</button>
 
       <div class="recent-visit" id="recentVisitDisplay">
         <div class="recent-visit-row">최근 방문 - <strong id="recentVisitNum">없음</strong></div>
@@ -1083,13 +1086,9 @@
     </div>
     <div class="admin-content">
 
-      <!-- ★ 1. 관리자 비밀번호 변경 섹션 -->
       <div class="admin-section">
-        <h2>🔒 관리자 비밀번호 변경</h2>
-        <div style="display:flex; gap:8px;">
-          <input type="password" id="newAdminPasswordInput" placeholder="새 비밀번호 입력 (4자리 이상)" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:4px; font-size:13px; outline:none;">
-          <button onclick="changeAdminPassword()" style="background:#2563eb; color:white; border:none; padding:8px 14px; border-radius:4px; font-size:13px; font-weight:bold; cursor:pointer;">비밀번호 저장</button>
-        </div>
+        <h2>🔒 비밀번호 변경 안내</h2>
+        <p style="font-size:13px; color:#475569; line-height:1.6;">공용 비밀번호와 관리자 비밀번호는 Firebase 콘솔의 Authentication에서 변경합니다. 비밀번호는 데이터베이스에 저장하지 않습니다.</p>
       </div>
       
       <div class="admin-section">
@@ -1151,7 +1150,7 @@
         </div>
 
         <div style="margin-top:8px; padding:10px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px;">
-          <div style="font-size:12px; font-weight:bold; color:#1e293b; margin-bottom:6px;">💾 현재 전체 구역 데이터 3개 파일(GitHub 덮어쓰기용) 다운로드 백업</div>
+          <div style="font-size:12px; font-weight:bold; color:#1e293b; margin-bottom:6px;">💾 현재 전체 구역 데이터 3개 파일(비공개 백업용, GitHub 업로드 금지) 다운로드</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
             <button onclick="downloadOptimizedRegionJS('안면읍', 'data_anmyeon.js')" style="flex:1; background:#334155; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_anmyeon.js</button>
             <button onclick="downloadOptimizedRegionJS('남면', 'data_nam.js')" style="flex:1; background:#334155; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_nam.js</button>
@@ -1350,6 +1349,126 @@
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
     firebase.analytics();
+    window.ZONE_DATABASE = window.ZONE_DATABASE || {};
+
+    // ==========================================
+    // 인증 (공용 비밀번호 / 관리자 비밀번호)
+    // 실제 계정은 Firebase 콘솔 Authentication에서 생성합니다.
+    // ==========================================
+    const SHARED_AUTH_EMAIL = "shared@anmyeon-map.app";
+    const ADMIN_AUTH_EMAIL = "admin@anmyeon-map.app";
+    let isAdminAuthenticated = false;
+    let firebaseSyncStarted = false;
+    let zoneDataLoaded = false;
+
+    async function signInFixedEmail(email, password, persistence) {
+      // 공용 로그인은 기기에 유지해 매번 비밀번호를 입력하지 않게 합니다.
+      await firebase.auth().setPersistence(persistence || firebase.auth.Auth.Persistence.LOCAL);
+      return firebase.auth().signInWithEmailAndPassword(email, password);
+    }
+
+    async function logoutShared() {
+      localStorage.removeItem('ammap_active_session');
+      sessionStorage.removeItem('ammap_active_session');
+      try { await firebase.auth().signOut(); } catch (e) {}
+      location.reload();
+    }
+
+    async function ensureSharedAuth() {
+      const user = firebase.auth().currentUser;
+      if (user && (user.email === SHARED_AUTH_EMAIL || user.email === ADMIN_AUTH_EMAIL)) return true;
+      const pwdEl = document.getElementById('inputPassword');
+      const password = pwdEl ? pwdEl.value : "";
+      if (!password) { alert("공용 비밀번호를 입력해주세요."); return false; }
+      try {
+        await signInFixedEmail(SHARED_AUTH_EMAIL, password);
+        if (pwdEl) pwdEl.value = "";
+        return true;
+      } catch (e) {
+        alert("공용 비밀번호가 일치하지 않습니다.");
+        return false;
+      }
+    }
+
+    // 관리자 인증: 공용 세션이 있으면 별도 앱으로 검증만 하고 즉시 로그아웃해
+    // 공용 세션을 건드리지 않습니다. 세션이 없으면 관리자 계정으로 직접 로그인합니다.
+    async function ensureAdminAuth() {
+      const user = firebase.auth().currentUser;
+      if (user && user.email === ADMIN_AUTH_EMAIL) { isAdminAuthenticated = true; return true; }
+      const password = prompt("관리자 비밀번호를 입력하세요:");
+      if (password === null) return false;
+      try {
+        if (user) {
+          const adminApp = firebase.apps.find(a => a.name === 'adminAuth')
+            || firebase.initializeApp(firebaseConfig, 'adminAuth');
+          await adminApp.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);
+          await adminApp.auth().signInWithEmailAndPassword(ADMIN_AUTH_EMAIL, password);
+          await adminApp.auth().signOut();
+        } else {
+          await signInFixedEmail(ADMIN_AUTH_EMAIL, password, firebase.auth.Auth.Persistence.SESSION);
+        }
+        isAdminAuthenticated = true;
+        return true;
+      } catch (e) {
+        alert("관리자 비밀번호가 일치하지 않습니다.");
+        return false;
+      }
+    }
+
+
+    // RTDB는 배열을 숫자 키 객체로 돌려줄 수 있어 addrs를 배열로 정규화
+    function normalizeAddrs(node) {
+      if (!node || typeof node !== 'object') return;
+      if (node.addrs && !Array.isArray(node.addrs)) {
+        node.addrs = Object.keys(node.addrs).sort((a,b)=>Number(a)-Number(b)).map(k=>node.addrs[k]);
+      }
+      Object.values(node).forEach(normalizeAddrs);
+    }
+
+    async function ensureDataLoaded() {
+      if (zoneDataLoaded) return true;
+      try {
+        const snap = await db.ref('zone_database').once('value');
+        const data = snap.val();
+        if (!data || Object.keys(data).length === 0) {
+          alert("구역 데이터를 불러올 수 없습니다. 관리자에게 문의하세요.");
+          return false;
+        }
+        window.ZONE_DATABASE = data;
+        window._BASE_ZONE_DATABASE = null;
+        normalizeAddrs(data);
+        formatZoneData();
+        zoneDataLoaded = true;
+        if (!firebaseSyncStarted) { initFirebaseGlobalSync(); firebaseSyncStarted = true; }
+        return true;
+      } catch (e) {
+        alert("데이터를 불러오지 못했습니다. 관리자에게 문의하세요.");
+        return false;
+      }
+    }
+
+    async function checkPublisherName(nameVal, sessionKey) {
+      let publishers = {};
+      try {
+        const snap = await db.ref('publishers').once('value');
+        publishers = snap.val() || {};
+      } catch (e) {
+        alert("전도인 명단을 확인하지 못했습니다. 관리자에게 문의하세요.");
+        return false;
+      }
+      globalPublishers = publishers;
+      const user = firebase.auth().currentUser;
+      if (Object.keys(publishers).length > 0 && !publishers[nameVal]
+          && !(user && user.email === ADMIN_AUTH_EMAIL)) {
+        alert("등록된 전도인이 아닙니다. 관리자에게 문의하세요.");
+        localStorage.removeItem(sessionKey); sessionStorage.removeItem(sessionKey);
+        await firebase.auth().signOut();
+        location.reload();
+        return false;
+      }
+      return true;
+    }
+
 
     if (!Kakao.isInitialized()) {
       Kakao.init('e41e9b55de02ad81ebeb00e3721d52e2');
@@ -1377,9 +1496,6 @@
     let globalCustomZones = {};
     let globalPinCoords = {};
     let currentMemoKey = "";
-
-    // ★ 1. 관리자 비밀번호 상태 변수 (기본값 "1234")
-    let currentAdminPassword = "1234";
 
     let isInPlaceAdminActive = false;
     let sortableListInstance = null;
@@ -1619,34 +1735,24 @@
     // 4. 앱 초기화, 로그인 로직
     // ==========================================
     window.onload = function() {
-      if (typeof ZONE_DATABASE === 'undefined') {
-        document.getElementById('map-status').innerText = "데이터 오류: 파일을 찾을 수 없습니다.";
-        return;
-      }
-      formatZoneData();
-      initFirebaseGlobalSync();
       initConsonantFilter();
-      
       const savedName = localStorage.getItem('ammap_username') || "";
       const savedZone = localStorage.getItem('ammap_recentzone') || "";
-      
       document.getElementById('inputName').value = savedName;
-
       updateLoginScreenRecentInfo();
-
-      if (sessionStorage.getItem('ammap_active_session') === 'true' && savedName) {
-        document.getElementById('inputZoneNum').value = savedZone;
-        setTimeout(() => startApp(), 100); 
-      }
+      // 인증 상태가 복원된 경우에만 자동 시작 (인증 전 데이터 접근 없음)
+      let autoStartTried = false;
+      firebase.auth().onAuthStateChanged(user => {
+        if (user && !autoStartTried
+            && localStorage.getItem('ammap_active_session') === 'true' && savedName) {
+          autoStartTried = true;
+          document.getElementById('inputZoneNum').value = savedZone;
+          startApp();
+        }
+      });
     };
 
     function initFirebaseGlobalSync() {
-      // ★ 1. 관리자 비밀번호 동기화
-      db.ref('admin_password').on('value', snap => {
-        const val = snap.val();
-        currentAdminPassword = (val && String(val).trim()) ? String(val).trim() : "1234";
-      });
-
       db.ref('publishers').on('value', snap => { 
         globalPublishers = snap.val() || {}; 
         renderAdminPublishers(); 
@@ -1717,18 +1823,18 @@
       }
     }
 
-    function startApp() {
+    async function startApp() {
       const nameVal = document.getElementById('inputName').value.trim();
       let zoneNumVal = document.getElementById('inputZoneNum').value.trim();
 
       if (!nameVal) { alert("전도인 이름을 입력해주세요."); return; }
-      if (Object.keys(globalPublishers).length > 0 && !globalPublishers[nameVal]) {
-        alert("등록된 전도인이 아닙니다. 관리자에게 문의하세요."); return;
-      }
+      if (!(await ensureSharedAuth())) return;
+      if (!(await ensureDataLoaded())) return;
+      if (!(await checkPublisherName(nameVal, 'ammap_active_session'))) return;
 
       currentUser = nameVal;
       localStorage.setItem('ammap_username', currentUser);
-      sessionStorage.setItem('ammap_active_session', 'true');
+      localStorage.setItem('ammap_active_session', 'true');
       document.getElementById('mainHeaderTitle').innerHTML = `전도인: <span style="color:#ffffff;">${currentUser}</span>`;
 
       document.getElementById('login-screen').style.display = 'none';
@@ -1812,14 +1918,12 @@
       window.print();
     }
 
-    // ★ 1. 관리자 비밀번호 검증 기반 인플레이스 편집 모드 토글
-    function toggleInPlaceAdminMode() {
+    // 관리자 Auth 재인증 기반 인플레이스 편집 모드 토글
+    async function toggleInPlaceAdminMode() {
       if (!isInPlaceAdminActive) {
-        const pwd = prompt("관리자 비밀번호를 입력하세요:");
-        if (pwd !== currentAdminPassword) {
-          if (pwd !== null) alert("비밀번호가 일치하지 않습니다.");
-          return;
-        }
+        if (!(await ensureAdminAuth())) return;
+      } else {
+        isAdminAuthenticated = false;
       }
 
       isInPlaceAdminActive = !isInPlaceAdminActive;
@@ -2114,42 +2218,32 @@
     // ==========================================
     // 5. 관리자 대시보드 로직
     // ==========================================
-    function openAdmin() {
-      const pwd = prompt("관리자 비밀번호를 입력하세요:");
-      if (pwd === currentAdminPassword) { 
-        document.getElementById('admin-screen').style.display = 'flex';
-        initAdminZoneUI();
-        renderAdminStats();
-        renderAdminHiddenZones();
-        const dateInput = document.getElementById('manualCompDate');
-        if (dateInput && !dateInput.value) {
-          const now = new Date();
-          const yyyy = now.getFullYear();
-          const mm = String(now.getMonth() + 1).padStart(2, '0');
-          const dd = String(now.getDate()).padStart(2, '0');
-          dateInput.value = `${yyyy}-${mm}-${dd}`;
-        }
-      } else if (pwd !== null) {
-        alert("비밀번호가 일치하지 않습니다.");
+    async function openAdmin() {
+      if (!(await ensureAdminAuth())) return;
+      if (!(await ensureDataLoaded())) return;
+      document.getElementById('admin-screen').style.display = 'flex';
+      initAdminZoneUI();
+      renderAdminStats();
+      renderAdminHiddenZones();
+      const dateInput = document.getElementById('manualCompDate');
+      if (dateInput && !dateInput.value) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        dateInput.value = `${yyyy}-${mm}-${dd}`;
       }
     }
-    function closeAdmin() { document.getElementById('admin-screen').style.display = 'none'; }
-
-    // ★ 1. 관리자 비밀번호 변경 함수
-    function changeAdminPassword() {
-      const input = document.getElementById('newAdminPasswordInput');
-      const newPwd = input.value.trim();
-      if (newPwd.length < 4) {
-        alert("비밀번호는 4자리 이상 입력해 주세요.");
-        return;
+    async function closeAdmin() {
+      document.getElementById('admin-screen').style.display = 'none';
+      isAdminAuthenticated = false;
+      const user = firebase.auth().currentUser;
+      // 관리자 계정으로 직접 로그인한 경우 세션을 남기지 않고 초기화
+      if (user && user.email === ADMIN_AUTH_EMAIL
+          && document.getElementById('main-app').style.display !== 'flex') {
+        await firebase.auth().signOut();
+        location.reload();
       }
-      db.ref('admin_password').set(newPwd).then(() => {
-        currentAdminPassword = newPwd;
-        input.value = "";
-        alert("관리자 비밀번호가 성공적으로 변경되었습니다.");
-      }).catch(e => {
-        alert("비밀번호 저장 실패: " + e.message);
-      });
     }
 
     function applyCustomZonesAndReformat(preserveMapView = false) {

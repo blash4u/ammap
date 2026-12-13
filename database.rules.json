@@ -1,0 +1,64 @@
+{
+  "rules": {
+    "$other": {
+      ".read": false,
+      ".write": false
+    },
+    "admin_password": {
+      ".read": false,
+      ".write": false
+    },
+    "authorized_uids": {
+      ".read": false,
+      ".write": false
+    },
+    "custom_pin_coords": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "custom_zones": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "memos": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "phone_edits": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "phone_memos": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "phone_visits": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "phone_zone_completions": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "phone_zone_database": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": false
+    },
+    "publishers": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "visits": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "zone_completions": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('authorized_uids').child(auth.uid).exists()"
+    },
+    "zone_database": {
+      ".read": "auth != null && root.child('authorized_uids').child(auth.uid).exists()",
+      ".write": false
+    }
+  }
+}
