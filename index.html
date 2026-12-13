@@ -4412,30 +4412,29 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 차로 도로를 따라 이동하고, 집까지는 내려서 걸어간다고 보고 그립니다.
-    // 도로 구간은 차량 경로로, 핀에서 도로까지는 짧은 선으로 잇습니다.
+    // 차가 가는 도로만 표시합니다. 집까지 걸어가는 구간은 표시하지 않습니다.
     async function drawRoadRoute(points, session) {
-      const drawSeg = path => routeLines.push(new kakao.maps.Polyline({
-        map: map, path: path, strokeWeight: 4,
-        strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-      }));
-      for (let i = 0; i < points.length - 1; i++) {
-        if (session !== currentDrawSession) return;
-        const a = points[i], b = points[i + 1];
-        const coordStr = a.getLng() + ',' + a.getLat() + ';' + b.getLng() + ',' + b.getLat();
-        let data = null;
-        try {
+      try {
+        const chunks = [];
+        for (let i = 0; i < points.length; i += 24) {
+          chunks.push(points.slice(i, i + 25));
+          if (i + 25 >= points.length) break;
+        }
+        let fullPath = [];
+        for (const chunk of chunks) {
+          const coordStr = chunk.map(pt => pt.getLng() + ',' + pt.getLat()).join(';');
           const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
-          const json = await res.json();
-          if (json.routes && json.routes[0]) data = json;
-        } catch (e) {}
-        if (!data) { drawSeg([a, b]); continue; }
-        const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-        if (seg.length < 2) { drawSeg([a, b]); continue; }
-        drawSeg([a, seg[0]]);          // 집에서 도로까지 걸어 나옴
-        drawSeg(seg);                   // 도로를 따라 차로 이동
-        drawSeg([seg[seg.length - 1], b]); // 도로에서 집까지 걸어감
-      }
+          const data = await res.json();
+          if (!data.routes || !data.routes[0]) continue;
+          const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
+          fullPath = fullPath.concat(fullPath.length ? seg.slice(1) : seg);
+        }
+        if (fullPath.length < 2 || session !== currentDrawSession) return;
+        routeLines.push(new kakao.maps.Polyline({
+          map: map, path: fullPath, strokeWeight: 5,
+          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+        }));
+      } catch (e) {}
     }
 
     // 지도 전체 그리기
