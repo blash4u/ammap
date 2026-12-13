@@ -4139,7 +4139,7 @@
         const apps = {
           tmap: ['티맵', 'tmap://route?goalname=' + label + '&goalx=' + lng + '&goaly=' + lat],
           naver: ['네이버지도', 'nmap://route/car?dlat=' + lat + '&dlng=' + lng + '&dname=' + label + '&appname=blash4u.github.io'],
-          kakaonavi: ['카카오내비', 'kakaonavi://navigate?ep=' + lat + ',' + lng + '&by=car'],
+          kakaonavi: ['카카오내비', 'intent://navigate?ep=' + lat + ',' + lng + '&by=car#Intent;scheme=kakaonavi;package=com.locnall.KimGiSa;end'],
           kakaomap: ['카카오맵', 'kakaomap://route?ep=' + lat + ',' + lng + '&by=car'],
           google: ['구글지도', 'google.navigation:q=' + lat + ',' + lng],
           chooser: ['기타 앱 선택창', 'intent://' + lat + ',' + lng + '?q=' + lat + ',' + lng + '(' + label + ')#Intent;scheme=geo;action=android.intent.action.VIEW;end']
