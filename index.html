@@ -4132,7 +4132,19 @@
     }
 
     function openNavi(shortAddr, fullAddr) {
-      const launchNavi = (lat, lng) => { Kakao.Navi.start({ name: shortAddr, x: lng, y: lat, coordType: 'wgs84' }); };
+      const launchNavi = (lat, lng) => {
+        // 카카오내비 앱을 직접 열고, 안 열리면 카카오맵 길찾기 웹으로 넘깁니다.
+        const webUrl = 'https://map.kakao.com/link/to/' + encodeURIComponent(shortAddr) + ',' + lat + ',' + lng;
+        const appUrl = 'kakaonavi://navigate?ep=' + lat + ',' + lng + '&by=car';
+        const startedAt = Date.now();
+        const fallback = setTimeout(() => {
+          if (!document.hidden && Date.now() - startedAt < 2500) location.href = webUrl;
+        }, 1200);
+        document.addEventListener('visibilitychange', function onHide() {
+          if (document.hidden) { clearTimeout(fallback); document.removeEventListener('visibilitychange', onHide); }
+        });
+        location.href = appUrl;
+      };
       if (addrCoordCache[fullAddr] && addrCoordCache[fullAddr].coords) {
         launchNavi(addrCoordCache[fullAddr].coords.getLat(), addrCoordCache[fullAddr].coords.getLng());
       } else {
