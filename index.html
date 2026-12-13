@@ -4543,7 +4543,7 @@
       <div style="font-weight:700; color:#1e293b; font-size:15px;">전자구역 바로가기 만들기</div>
       <div style="color:#64748b; font-size:13px; margin-top:2px;">바탕화면에 아이콘을 만들면 다음부터 바로 열립니다.</div>
     </div>
-    <button id="installBtn" style="background:#2563eb; color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap;">설치</button>
+    <button id="installBtn" style="background:#2563eb; color:#fff; border:none; border-radius:10px; padding:10px 14px; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap;">만드는 방법</button>
     <button id="installDismissBtn" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer; padding:4px;">×</button>
   </div>
   <script>
@@ -4562,6 +4562,7 @@
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
+        document.getElementById('installBtn').textContent = '설치';
         showBanner();
       });
       window.addEventListener('appinstalled', function () {
@@ -4597,7 +4598,7 @@
         } else if (/SamsungBrowser/i.test(ua)) {
           alert('브라우저 메뉴(≡)를 누른 뒤\n"현재 페이지 추가" → "홈 화면"을 선택해 주세요.');
         } else {
-          alert('브라우저 메뉴(⋮)를 누른 뒤\n"앱 설치" 또는 "홈 화면에 추가"를 선택해 주세요.');
+          alert('오른쪽 아래 메뉴(⋮)를 누른 뒤\n"앱 설치"를 선택해 주세요.\n\n"앱 설치"가 없으면 "홈 화면에 추가"를 선택하시면 됩니다.');
         }
       });
     })();
