@@ -4537,52 +4537,24 @@
       return inside;
     }
     async function drawRoadRoute(points, session, hull) {
-      if (!hull || !hull.length) return;
-      const lats = hull.map(p => p.getLat()), lngs = hull.map(p => p.getLng());
-      const bbox = [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)].join(',');
-      const q = '[out:json][timeout:10];way["highway"~"^(residential|unclassified|tertiary|secondary|primary|service|living_street)$"](' + bbox + ');out geom;';
-      const cacheKey = 'ammap_roads_' + bbox;
-      try {
-        const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-        if (cached) { drawRoadElements(cached, session, hull, points); return; }
-      } catch (e) {}
-      try {
-        const hosts = ['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-        const data = await Promise.any(hosts.map(async host => {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 8000);
-          try {
-            const res = await fetch(host + '?data=' + encodeURIComponent(q), { signal: ctrl.signal });
-            if (!res.ok) throw new Error('bad');
-            const json = await res.json();
-            if (!json.elements || !json.elements.length) throw new Error('empty');
-            return json;
-          } finally { clearTimeout(timer); }
-        })).catch(() => null);
-        if (!data) return;
-        try { localStorage.setItem(cacheKey, JSON.stringify(data.elements || [])); } catch (e) {}
-        drawRoadElements(data.elements || [], session, hull, points);
-      } catch (e) {}
-    }
-    function drawRoadElements(elements, session, hull, pins) {
-        if (session !== currentDrawSession) return;
-        for (const el of elements) {
-          if (!el.geometry) continue;
-          let run = [];
-          const flush = () => {
-            if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-              map: map, path: run, strokeWeight: 5,
-              strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-            }));
-            run = [];
-          };
-          for (const g of el.geometry) {
-            const pt = new kakao.maps.LatLng(g.lat, g.lon);
-            const nearPin = (pins || []).some(pin => Math.hypot((pt.getLat()-pin.getLat())*111000, (pt.getLng()-pin.getLng())*88000) <= 60);
-            if (pointInPolygon(pt, hull) || nearPin) run.push(pt); else flush();
-          }
-          flush();
+      const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
+      if (session !== currentDrawSession) return;
+      for (const seg of segs) {
+        if (!seg) continue;
+        let run = [];
+        const flush = () => {
+          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
+            map: map, path: run, strokeWeight: 5,
+            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+          }));
+          run = [];
+        };
+        for (const pt of seg) {
+          const nearPin = points.some(pin => Math.hypot((pt.getLat()-pin.getLat())*111000, (pt.getLng()-pin.getLng())*88000) <= 60);
+          if (!hull || pointInPolygon(pt, hull) || nearPin) run.push(pt); else flush();
         }
+        flush();
+      }
     }
 
     // 지도 전체 그리기
