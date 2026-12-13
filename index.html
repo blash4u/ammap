@@ -4088,7 +4088,7 @@
             <input type="checkbox" class="inplace-select-chk" data-idx="${idx}" onclick="event.stopPropagation()" onchange="onInPlaceCheckboxChange(this, ${idx})">
             <span class="drag-handle" title="순서 드래그" onclick="event.stopPropagation()">⠿</span>
             <div class="address-slot">
-              <span class="address-link" onclick="event.stopPropagation(); openNavi('${shortAddr}', '${fullAddr}')" title="터치하면 길 안내 시작">#${idx + 1}. ${displayAddrHtml}</span>
+              <span class="address-link" onclick="event.stopPropagation(); openNavi('${shortAddr}', '${fullAddr}')" oncontextmenu="event.preventDefault(); event.stopPropagation(); localStorage.removeItem('ammap_navi_app'); openNavi('${shortAddr}', '${fullAddr}'); return false;" title="터치하면 길 안내 시작, 길게 누르면 지도 앱 변경">#${idx + 1}. ${displayAddrHtml}</span>
             </div>
             <button class="inplace-edit-btn" onclick="event.stopPropagation(); editHouseInPlace(${idx})">수정</button>
             <button class="inplace-del-btn" onclick="event.stopPropagation(); deleteHouseInPlace(${idx})">삭제</button>
@@ -4132,7 +4132,60 @@
     }
 
     function openNavi(shortAddr, fullAddr) {
-      const launchNavi = (lat, lng) => { Kakao.Navi.start({ name: shortAddr, x: lng, y: lat, coordType: 'wgs84' }); };
+      const launchNavi = (lat, lng) => {
+        // 처음 한 번만 지도 앱을 고르고, 그 뒤에는 고른 앱으로 바로 안내합니다.
+        // 카카오내비는 원래 방식(Kakao.Navi.start)으로 목적지까지 바로 안내합니다.
+        const label = encodeURIComponent(shortAddr);
+        const apps = {
+          kakaonavi: '카카오내비',
+          tmap: '티맵',
+          naver: '네이버지도',
+          kakaomap: '카카오맵',
+          google: '구글지도'
+        };
+        const openApp = key => {
+          if (key === 'kakaonavi') {
+            Kakao.Navi.start({ name: shortAddr, x: lng, y: lat, coordType: 'wgs84' });
+          } else if (key === 'tmap') {
+            location.href = 'tmap://route?goalname=' + label + '&goalx=' + lng + '&goaly=' + lat;
+          } else if (key === 'naver') {
+            location.href = 'nmap://route/car?dlat=' + lat + '&dlng=' + lng + '&dname=' + label + '&appname=blash4u.github.io';
+          } else if (key === 'kakaomap') {
+            location.href = 'kakaomap://route?ep=' + lat + ',' + lng + '&by=car';
+          } else if (key === 'google') {
+            location.href = 'google.navigation:q=' + lat + ',' + lng;
+          }
+        };
+        const saved = localStorage.getItem('ammap_navi_app');
+        if (saved && apps[saved]) { openApp(saved); return; }
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10001;display:flex;align-items:center;justify-content:center;';
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#fff;border-radius:14px;padding:18px;width:82%;max-width:300px;text-align:center;';
+        card.innerHTML = '<div style="font-weight:900;font-size:15px;margin-bottom:6px;">사용할 지도 앱 선택</div>'
+          + '<div style="font-size:12px;color:#64748b;margin-bottom:12px;">한 번 고르면 이 기기에서 계속 같은 앱으로 바로 안내합니다.</div>';
+        Object.keys(apps).forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.innerText = apps[key];
+          btn.style.cssText = 'display:block;width:100%;padding:12px;margin-bottom:8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:14px;font-weight:800;cursor:pointer;';
+          btn.onclick = () => {
+            localStorage.setItem('ammap_navi_app', key);
+            overlay.remove();
+            openApp(key);
+          };
+          card.appendChild(btn);
+        });
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.innerText = '취소';
+        cancel.style.cssText = 'display:block;width:100%;padding:10px;border:none;border-radius:8px;background:#e2e8f0;font-size:13px;font-weight:700;cursor:pointer;';
+        cancel.onclick = () => overlay.remove();
+        card.appendChild(cancel);
+        overlay.appendChild(card);
+        overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+        document.body.appendChild(overlay);
+      };
       if (addrCoordCache[fullAddr] && addrCoordCache[fullAddr].coords) {
         launchNavi(addrCoordCache[fullAddr].coords.getLat(), addrCoordCache[fullAddr].coords.getLng());
       } else {
