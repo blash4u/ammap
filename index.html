@@ -4439,24 +4439,45 @@
     }
 
     // 번호 순서대로, 핀과 핀 근처의 도로를 최단거리로 이어 그립니다.
-    // 길이 없는 구간은 그리지 않고 무시합니다.
+    // 빙 돌아가는 구간은 건너뛰고 다음 핀으로 바로 잇습니다. 길 없는 구간은 무시합니다.
+    function straightDist(a, b) {
+      const R = 6371000, rad = Math.PI / 180;
+      const dLat = (b.getLat() - a.getLat()) * rad, dLng = (b.getLng() - a.getLng()) * rad;
+      const h = Math.sin(dLat/2)**2 + Math.cos(a.getLat()*rad) * Math.cos(b.getLat()*rad) * Math.sin(dLng/2)**2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    async function fetchRoad(a, b) {
+      const coordStr = a.getLng() + ',' + a.getLat() + ';' + b.getLng() + ',' + b.getLat();
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson';
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.routes || !data.routes[0]) return null;
+      return data.routes[0];
+    }
     async function drawRoadRoute(points, session) {
-      for (let i = 0; i < points.length - 1; i++) {
+      let i = 0;
+      while (i < points.length - 1) {
         if (session !== currentDrawSession) return;
-        const a = points[i], b = points[i + 1];
-        try {
-          const coordStr = a.getLng() + ',' + a.getLat() + ';' + b.getLng() + ',' + b.getLat();
-          const url = 'https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson';
-          const res = await fetch(url);
-          const data = await res.json();
-          if (!data.routes || !data.routes[0]) continue;
-          const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-          if (seg.length < 2 || session !== currentDrawSession) continue;
-          routeLines.push(new kakao.maps.Polyline({
-            map: map, path: seg, strokeWeight: 4,
-            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-          }));
-        } catch (e) { /* 길 없는 구간은 무시 */ }
+        let drawn = false;
+        // 다음 핀으로 가는 길이 빙 돌면 그다음 핀으로 바로 잇습니다.
+        for (let j = i + 1; j < Math.min(points.length, i + 3); j++) {
+          try {
+            const route = await fetchRoad(points[i], points[j]);
+            if (!route) continue;
+            const straight = straightDist(points[i], points[j]);
+            const detour = straight > 30 && route.distance > straight * 2.2;
+            if (detour && j < points.length - 1) continue;
+            if (detour) break;
+            const seg = route.geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
+            if (seg.length < 2 || session !== currentDrawSession) return;
+            routeLines.push(new kakao.maps.Polyline({
+              map: map, path: seg, strokeWeight: 4,
+              strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+            }));
+            i = j; drawn = true; break;
+          } catch (e) { /* 길 없는 구간은 무시 */ }
+        }
+        if (!drawn) i++;
       }
     }
 
