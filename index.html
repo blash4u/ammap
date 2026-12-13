@@ -4457,10 +4457,10 @@
       return raw.slice(si, ei + 1);
     }
     async function drawRoadRoute(points, session) {
-      for (let i = 0; i < points.length - 1; i++) {
-        if (session !== currentDrawSession) return;
-        const seg = await naviSegment(points[i], points[i + 1]);
-        if (!seg || session !== currentDrawSession) continue;
+      const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
+      if (session !== currentDrawSession) return;
+      for (const seg of segs) {
+        if (!seg) continue;
         routeLines.push(new kakao.maps.Polyline({
           map: map, path: seg, strokeWeight: 5,
           strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
