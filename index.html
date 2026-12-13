@@ -4412,43 +4412,29 @@
       houseBoxesMap[shortAddr] = overlay;
     }
 
-    // 번호 순서대로 잇되 처음과 마지막은 연결하지 않습니다.
-    // 빙 돌아가는 구간은 그리지 않습니다. 골목은 들어갔다 나옵니다.
-    function straightDist(a, b) {
-      const R = 6371000, rad = Math.PI / 180;
-      const dLat = (b.getLat() - a.getLat()) * rad, dLng = (b.getLng() - a.getLng()) * rad;
-      const h = Math.sin(dLat/2)**2 + Math.cos(a.getLat()*rad) * Math.cos(b.getLat()*rad) * Math.sin(dLng/2)**2;
-      return 2 * R * Math.asin(Math.sqrt(h));
-    }
+    // 차로 도로를 따라 이동하고, 집까지는 내려서 걸어간다고 보고 그립니다.
+    // 도로 구간은 차량 경로로, 핀에서 도로까지는 짧은 선으로 잇습니다.
     async function drawRoadRoute(points, session) {
+      const drawSeg = path => routeLines.push(new kakao.maps.Polyline({
+        map: map, path: path, strokeWeight: 4,
+        strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+      }));
       for (let i = 0; i < points.length - 1; i++) {
         if (session !== currentDrawSession) return;
         const a = points[i], b = points[i + 1];
-        const drawSeg = path => routeLines.push(new kakao.maps.Polyline({
-          map: map, path: path, strokeWeight: 4,
-          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-        }));
-        // 가까운 핀은 골목길을 따라 곧바로 잇습니다.
-        if (straightDist(a, b) < 200) { drawSeg([a, b]); continue; }
         const coordStr = a.getLng() + ',' + a.getLat() + ';' + b.getLng() + ',' + b.getLat();
         let data = null;
-        for (const base of [
-          'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
-          'https://router.project-osrm.org/route/v1/driving/'
-        ]) {
-          try {
-            const res = await fetch(base + coordStr + '?overview=full&geometries=geojson');
-            const json = await res.json();
-            if (json.routes && json.routes[0]) { data = json; break; }
-          } catch (e) {}
-        }
+        try {
+          const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson');
+          const json = await res.json();
+          if (json.routes && json.routes[0]) data = json;
+        } catch (e) {}
         if (!data) { drawSeg([a, b]); continue; }
-        const route = data.routes[0];
-        const straight = straightDist(a, b);
-        if (straight > 30 && route.distance > straight * 2) { drawSeg([a, b]); continue; }
-        const seg = route.geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-        if (seg.length < 2 || session !== currentDrawSession) return;
-        drawSeg(seg);
+        const seg = data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
+        if (seg.length < 2) { drawSeg([a, b]); continue; }
+        drawSeg([a, seg[0]]);          // 집에서 도로까지 걸어 나옴
+        drawSeg(seg);                   // 도로를 따라 차로 이동
+        drawSeg([seg[seg.length - 1], b]); // 도로에서 집까지 걸어감
       }
     }
 
