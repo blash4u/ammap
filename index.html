@@ -4615,7 +4615,7 @@
 
 
         if (allCoords.length >= 3) {
-          const expandedHull = roundedOutline(allCoords, 60);
+          const expandedHull = expandPolygonHull(calculateConvexHull(allCoords), 60);
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
@@ -4636,7 +4636,7 @@
         if (!fitBounds || focusedAddr) return;
         if (allCoords.length >= 3) {
           const fit = new kakao.maps.LatLngBounds();
-          roundedOutline(allCoords, 60).forEach(pt => fit.extend(pt));
+          expandPolygonHull(calculateConvexHull(allCoords), 60).forEach(pt => fit.extend(pt));
           map.setBounds(fit, 30);
         } else if (boundedPinCount > 1 && currentBounds) {
             map.setBounds(currentBounds, 55);
