@@ -4589,7 +4589,11 @@
         }
 
         if (!fitBounds || focusedAddr) return;
-        if (boundedPinCount > 1 && currentBounds) {
+        if (allCoords.length >= 3) {
+          const fit = new kakao.maps.LatLngBounds();
+          expandPolygonHull(calculateConvexHull(allCoords), 66).forEach(pt => fit.extend(pt));
+          map.setBounds(fit, 30);
+        } else if (boundedPinCount > 1 && currentBounds) {
             map.setBounds(currentBounds, 55);
         } else if (boundedPinCount === 1 && firstBoundedPos) {
             map.setCenter(firstBoundedPos);
