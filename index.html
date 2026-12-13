@@ -4571,7 +4571,7 @@
           let run = [];
           const flush = () => {
             if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-              map: map, path: run, strokeWeight: 2.5,
+              map: map, path: run, strokeWeight: 5,
               strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
             }));
             run = [];
