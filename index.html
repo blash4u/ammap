@@ -1997,7 +1997,7 @@
       const fullAddr = getFullAddr(shortAddr);
       const safeKey = fullAddr.replace(/[.#$[\]\/]/g, '_');
       const memoText = globalMemos[safeKey] || '';
-      const title = zone.newSubTitle || zone.title || '구역카드';
+      const title = zone.newTopTitle || zone.title || '구역카드';
       const text = title + '\n#' + (idx + 1) + '. ' + fullAddr + (memoText ? '\n메모: ' + memoText : '');
       if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} }
       else { try { await navigator.clipboard.writeText(text); alert('복사됐어요. 붙여넣어 공유하세요.'); } catch (e) { alert(text); } }
