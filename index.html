@@ -4529,22 +4529,19 @@
       }
       return inside;
     }
-    async function drawRoadRoute(points, session, hull) {
-      const jobs = points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1]).then(seg => {
-        if (!seg || session !== currentDrawSession) return;
-        // 붉은 선 안의 도로만 표시합니다.
-        let run = [];
-        const flush = () => {
-          if (run.length >= 2) routeLines.push(new kakao.maps.Polyline({
-            map: map, path: run, strokeWeight: 5,
-            strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
-          }));
-          run = [];
-        };
-        for (const p of seg) { if (!hull || pointInPolygon(p, hull)) run.push(p); else flush(); }
-        flush();
-      }));
-      await Promise.all(jobs);
+    async function drawRoadRoute(points, session) {
+      const segs = await Promise.all(points.slice(0, -1).map((pt, i) => naviSegment(pt, points[i + 1])));
+      if (session !== currentDrawSession) return [];
+      let all = [];
+      for (const seg of segs) {
+        if (!seg) continue;
+        all = all.concat(seg);
+        routeLines.push(new kakao.maps.Polyline({
+          map: map, path: seg, strokeWeight: 5,
+          strokeColor: '#2563eb', strokeOpacity: 0.85, strokeStyle: 'solid'
+        }));
+      }
+      return all;
     }
 
     // 지도 전체 그리기
@@ -4574,7 +4571,18 @@
           const expandedHull = expandPolygonHull(hullPoints, 99);
 
           const routePath = orderedCoords.filter(Boolean);
-          if (routePath.length >= 2) drawRoadRoute(routePath, session, expandPolygonHull(hullPoints, 99));
+          if (routePath.length >= 2) {
+            drawRoadRoute(routePath, session).then(routePts => {
+              if (session !== currentDrawSession || !routePts.length) return;
+              const outline = expandPolygonHull(calculateConvexHull(allCoords.concat(routePts)), 25);
+              if (zonePolygon) zonePolygon.setPath(outline);
+              if (fitBounds && !focusedAddr) {
+                const fit = new kakao.maps.LatLngBounds();
+                outline.forEach(pt => fit.extend(pt));
+                map.setBounds(fit, 30);
+              }
+            });
+          }
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
