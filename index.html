@@ -4137,6 +4137,21 @@
       });
     }
 
+    function getStoredCoord(fullAddr) {
+      try {
+        const all = JSON.parse(localStorage.getItem('ammap_coord_cache') || '{}');
+        const v = all[fullAddr];
+        return (v && typeof v[0] === 'number' && typeof v[1] === 'number') ? v : null;
+      } catch (e) { return null; }
+    }
+    function storeCoord(fullAddr, lat, lng) {
+      try {
+        const all = JSON.parse(localStorage.getItem('ammap_coord_cache') || '{}');
+        all[fullAddr] = [Number(lat), Number(lng)];
+        localStorage.setItem('ammap_coord_cache', JSON.stringify(all));
+      } catch (e) {}
+    }
+
     function openNavi(shortAddr, fullAddr) {
       const launchNavi = (lat, lng) => {
         // 처음 한 번만 지도 앱을 고르고, 그 뒤에는 고른 앱으로 바로 안내합니다.
@@ -4192,11 +4207,15 @@
         overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
         document.body.appendChild(overlay);
       };
+      const stored = getStoredCoord(fullAddr);
       if (addrCoordCache[fullAddr] && addrCoordCache[fullAddr].coords) {
         launchNavi(addrCoordCache[fullAddr].coords.getLat(), addrCoordCache[fullAddr].coords.getLng());
+      } else if (stored) {
+        launchNavi(stored[0], stored[1]);
       } else {
         searchAddressWithFallback(fullAddr, function(result) {
-          if (result) { launchNavi(result.y, result.x); } else { alert("정확한 좌표를 찾을 수 없어 길 안내를 실행할 수 없습니다."); }
+          if (result) { storeCoord(fullAddr, result.y, result.x); launchNavi(result.y, result.x); }
+          else { alert("정확한 좌표를 찾을 수 없어 길 안내를 실행할 수 없습니다."); }
         });
       }
     }
@@ -4487,7 +4506,8 @@
           searchAddressWithFallback(fullAddr, function(result) {
             if (result) {
               const coords = new kakao.maps.LatLng(result.y, result.x); 
-              addrCoordCache[fullAddr] = { coords: coords, type: result.address_type }; 
+              addrCoordCache[fullAddr] = { coords: coords, type: result.address_type };
+              storeCoord(fullAddr, result.y, result.x);
               placeBox(coords, result.address_type); 
             } else {
               processedCount++;
