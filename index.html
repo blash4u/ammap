@@ -1319,6 +1319,7 @@
       <div class="info-bar-top">
         <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()">전체 가구 보기 해제 📍</button>
         <button id="btnRoadToggle2" class="btn-all-pins" onclick="toggleRoadLines()">도로 숨기기 🛣️</button>
+        <button id="btnOutlineToggle" class="btn-all-pins" onclick="toggleOutline()">외곽선 숨기기 ⭕</button>
         <div class="status-actions">
           <span class="pin-counter" id="pinCount">가구: 0개</span>
           <span class="prog-text" id="progRatio">0 / 0 (0%)</span>
@@ -1971,6 +1972,13 @@
     }
 
 
+    let outlineOn = true;
+    function toggleOutline() {
+      outlineOn = !outlineOn;
+      if (zonePolygon) zonePolygon.setMap(outlineOn ? map : null);
+      const b = document.getElementById('btnOutlineToggle');
+      if (b) b.innerText = outlineOn ? '외곽선 숨기기 ⭕' : '외곽선 보기 ⭕';
+    }
     let roadLinesOn = true;
     function toggleRoadLines() {
       roadLinesOn = !roadLinesOn;
@@ -4621,7 +4629,7 @@
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
           const outer = [new kakao.maps.LatLng(37,125), new kakao.maps.LatLng(37,128), new kakao.maps.LatLng(35,128), new kakao.maps.LatLng(35,125)];
           zonePolygon = new kakao.maps.Polygon({
-            map: map,
+            map: outlineOn ? map : null,
             path: [outer, expandedHull],
             strokeWeight: 2.5,
             strokeColor: '#f43f5e',
