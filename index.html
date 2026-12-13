@@ -2027,6 +2027,11 @@
     function toggleMapFullscreen() {
       const wrapper = document.getElementById('map-wrapper');
       wrapper.classList.toggle('fullscreen-mode');
+      if (!wrapper.classList.contains('fullscreen-mode')) {
+        drawMemoOn = false;
+        const canvas = document.getElementById('drawMemoCanvas');
+        if (canvas) canvas.style.display = 'none';
+      }
       updateFullscreenZoneBadge();
 
       setTimeout(() => {
