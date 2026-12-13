@@ -1515,7 +1515,8 @@
     let map = null, geocoder = null, userMarker = null;
     let houseBoxesMap = {};        
     let activeFocusOverlay = null; 
-    let zonePolygon = null;        
+    let zonePolygon = null;
+    let routeLine = null;        
     let currentBounds = null;      
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
@@ -1921,7 +1922,8 @@
       manualTouchBound = true;
       const wrapper = document.getElementById('map-wrapper');
       const pointers = new Map();
-      let lastX = 0, lastY = 0, dragging = false, pinchDist = 0;
+      const mapEl = document.getElementById('map');
+      let lastX = 0, lastY = 0, dragging = false, pinchDist = 0, pinchRatio = 1;
       wrapper.addEventListener('pointerdown', e => {
         if (e.target.closest('.fs-top-controls, button')) return;
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1929,6 +1931,12 @@
         if (pointers.size === 2) {
           const pts = [...pointers.values()];
           pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          pinchRatio = 1;
+          const rect = wrapper.getBoundingClientRect();
+          const cx = (pts[0].x + pts[1].x) / 2 - rect.left;
+          const cy = (pts[0].y + pts[1].y) / 2 - rect.top;
+          mapEl.style.transformOrigin = cx + 'px ' + cy + 'px';
+          mapEl.style.transition = 'none';
         }
       }, true);
       wrapper.addEventListener('pointermove', e => {
@@ -1937,9 +1945,10 @@
         if (pointers.size === 2) {
           const pts = [...pointers.values()];
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-          if (pinchDist && Math.abs(dist - pinchDist) > 40) {
-            zoomMapBy(dist > pinchDist ? -1 : 1);
-            pinchDist = dist;
+          if (pinchDist) {
+            // 손가락 간격 비율만큼 지도를 부드럽게 늘이고 줄입니다.
+            pinchRatio = Math.max(0.35, Math.min(2.8, dist / pinchDist));
+            mapEl.style.transform = 'scale(' + pinchRatio + ')';
           }
           e.preventDefault(); e.stopPropagation();
           return;
@@ -1956,7 +1965,19 @@
         e.preventDefault(); e.stopPropagation();
       }, true);
       const endPointer = e => {
+        const wasPinching = pointers.size === 2 && pinchDist;
         pointers.delete(e.pointerId);
+        if (wasPinching && pointers.size < 2) {
+          // 손을 떼면 비율에 가장 가까운 지도 단계로 확정합니다.
+          const levelDelta = -Math.round(Math.log2(pinchRatio));
+          mapEl.style.transform = '';
+          mapEl.style.transformOrigin = '';
+          pinchDist = 0; pinchRatio = 1;
+          if (levelDelta && map) {
+            map.setLevel(Math.max(1, Math.min(14, map.getLevel() + levelDelta)), { animate: false });
+          }
+          e.preventDefault(); e.stopPropagation();
+        }
         if (pointers.size < 2) pinchDist = 0;
         if (dragging) { e.preventDefault(); e.stopPropagation(); }
         dragging = false;
@@ -4322,6 +4343,7 @@
       houseBoxesMap = {};
       if (activeFocusOverlay) { activeFocusOverlay.setMap(null); activeFocusOverlay = null; }
       if (zonePolygon) { zonePolygon.setMap(null); zonePolygon = null; }
+      if (routeLine) { routeLine.setMap(null); routeLine = null; }
     }
 
     // 최외곽 경계선 계산 및 버퍼 확장 알고리즘
@@ -4423,6 +4445,7 @@
       const session = ++currentDrawSession; 
       currentBounds = new kakao.maps.LatLngBounds(); 
       const allCoords = [];
+      const orderedCoords = new Array(zone.addrs.length).fill(null);
       let pinnedCount = 0, processedCount = 0, boundedPinCount = 0; 
       const totalCount = zone.addrs.length; 
       document.getElementById('pinCount').innerText = `가구: 0 / ${totalCount}개`;
@@ -4433,6 +4456,18 @@
       const finalizeBounds = () => {
         if (session !== currentDrawSession) return;
         if (map) { map.setDraggable(true); map.setZoomable(true); }
+
+        const routePath = orderedCoords.filter(Boolean);
+        if (routePath.length >= 2) {
+          routeLine = new kakao.maps.Polyline({
+            map: map,
+            path: routePath,
+            strokeWeight: 3,
+            strokeColor: '#2563eb',
+            strokeOpacity: 0.75,
+            strokeStyle: 'solid'
+          });
+        }
 
         if (allCoords.length >= 3) {
           const hullPoints = calculateConvexHull(allCoords);
@@ -4471,6 +4506,7 @@
 
           addHouseBoxOverlay(shortAddr, fullAddr, coords, idx);
           allCoords.push(coords);
+          orderedCoords[idx] = coords;
           currentBounds.extend(coords);
 
           if (!fallbackCenterPos) fallbackCenterPos = coords;
