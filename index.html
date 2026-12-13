@@ -4571,14 +4571,14 @@
 
         if (allCoords.length >= 3) {
           const hullPoints = calculateConvexHull(allCoords);
-          const expandedHull = expandPolygonHull(hullPoints, 22);
+          const expandedHull = expandPolygonHull(hullPoints, 44);
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
-            strokeWeight: 2,
+            strokeWeight: 2.5,
             strokeColor: '#f43f5e',
             strokeOpacity: 0.85,
             strokeStyle: 'solid',
