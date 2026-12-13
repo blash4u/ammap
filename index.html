@@ -4565,18 +4565,7 @@
           const expandedHull = expandPolygonHull(hullPoints, 99);
 
           const routePath = orderedCoords.filter(Boolean);
-          if (routePath.length >= 2) {
-            drawRoadRoute(routePath, session).then(routePts => {
-              if (session !== currentDrawSession || !routePts.length) return;
-              const outline = expandPolygonHull(calculateConvexHull(allCoords.concat(routePts)), 25);
-              if (zonePolygon) zonePolygon.setPath(outline);
-              if (fitBounds && !focusedAddr) {
-                const fit = new kakao.maps.LatLngBounds();
-                outline.forEach(pt => fit.extend(pt));
-                map.setBounds(fit, 30);
-              }
-            });
-          }
+          if (routePath.length >= 2) drawRoadRoute(routePath, session);
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
