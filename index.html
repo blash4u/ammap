@@ -1411,7 +1411,7 @@
       const password = pwdEl ? pwdEl.value : "";
       if (!password) { alert("공용 비밀번호를 입력해주세요."); return false; }
       try {
-        await signInFixedEmail(SHARED_AUTH_EMAIL, password, firebase.auth.Auth.Persistence.SESSION);
+        await signInFixedEmail(SHARED_AUTH_EMAIL, password, firebase.auth.Auth.Persistence.LOCAL);
         if (pwdEl) pwdEl.value = "";
         refreshLoginPasswordUI();
         return true;
@@ -1781,11 +1781,8 @@
       const savedZone = localStorage.getItem('ammap_recentzone') || "";
       document.getElementById('inputName').value = savedName;
       updateLoginScreenRecentInfo();
-      // 새로고침·재접속 시 자동 시작하지 않고 로그인 화면에서 비밀번호를 다시 받습니다.
-      localStorage.removeItem('ammap_active_session');
-      localStorage.removeItem('ammap_authed_name');
+      // 앱을 닫았다 다시 열어도 로그인 상태를 유지합니다.
       firebase.auth().onAuthStateChanged(user => { refreshLoginPasswordUI(); });
-      firebase.auth().signOut().catch(() => {});
     };
 
     function initFirebaseGlobalSync() {
@@ -2002,7 +1999,7 @@
       const memoText = globalMemos[safeKey] || '';
       const title = zone.newSubTitle || zone.title || '구역카드';
       const text = title + '\n#' + (idx + 1) + '. ' + fullAddr + (memoText ? '\n메모: ' + memoText : '');
-      if (navigator.share) { try { await navigator.share({ title, text }); } catch (e) {} }
+      if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} }
       else { try { await navigator.clipboard.writeText(text); alert('복사됐어요. 붙여넣어 공유하세요.'); } catch (e) { alert(text); } }
     }
     function nextSearchMatch() {
