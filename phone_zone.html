@@ -506,7 +506,7 @@
         <label>전도인</label>
         <input type="text" id="inputName" placeholder="이름을 입력하세요">
       </div>
-      <div class="input-group">
+      <div class="input-group" id="passwordGroup">
         <label>공용 비밀번호</label>
         <input type="password" id="inputPassword" placeholder="공용 비밀번호를 입력하세요" autocomplete="current-password">
       </div>
@@ -690,9 +690,16 @@
 
     async function logoutShared() {
       localStorage.removeItem('phone_ammap_active_session');
-      sessionStorage.removeItem('phone_ammap_active_session');
       try { await firebase.auth().signOut(); } catch (e) {}
       location.reload();
+    }
+
+    function refreshLoginPasswordUI() {
+      const group = document.getElementById('passwordGroup');
+      if (!group) return;
+      const user = firebase.auth().currentUser;
+      const loggedIn = !!(user && (user.email === SHARED_AUTH_EMAIL || user.email === ADMIN_AUTH_EMAIL));
+      group.style.display = loggedIn ? 'none' : '';
     }
 
     async function ensureSharedAuth() {
@@ -704,6 +711,7 @@
       try {
         await signInFixedEmail(SHARED_AUTH_EMAIL, password);
         if (pwdEl) pwdEl.value = "";
+        refreshLoginPasswordUI();
         return true;
       } catch (e) {
         alert("공용 비밀번호가 일치하지 않습니다.");
@@ -838,6 +846,7 @@
       initLongPressCopy();
       let autoStartTried = false;
       firebase.auth().onAuthStateChanged(user => {
+        refreshLoginPasswordUI();
         if (user && !autoStartTried
             && localStorage.getItem('phone_ammap_active_session') === 'true' && savedName) {
           autoStartTried = true;
@@ -936,9 +945,9 @@
     }
 
     function goHome() {
-      sessionStorage.removeItem('phone_ammap_active_session');
       document.getElementById('main-app').style.display = 'none';
       document.getElementById('login-screen').style.display = 'flex';
+      refreshLoginPasswordUI();
       document.getElementById('inputZoneNum').value = '';
       
       updateLoginScreenRecentInfo();
