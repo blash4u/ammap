@@ -4415,6 +4415,8 @@
     // 네비게이션으로 1→2, 2→3, ... 구간마다 경로 좌표를 잡아 하나로 합칩니다.
     async function naviSegment(a, b) {
       const fmt = pt => pt.getLng() + ',' + pt.getLat();
+      const candidates = [];
+      // 카카오내비
       try {
         const url = 'https://apis-navi.kakaomobility.com/v1/directions?origin=' + fmt(a) +
           '&destination=' + fmt(b) + '&priority=RECOMMEND&car_type=1';
@@ -4427,15 +4429,26 @@
             const v = road.vertexes;
             for (let i = 0; i < v.length; i += 2) path.push(new kakao.maps.LatLng(v[i + 1], v[i]));
           }
-          if (path.length >= 2) return path;
+          if (path.length >= 2) candidates.push({ path, distance: route.summary.distance });
         }
       } catch (e) {}
-      try {
-        const res = await fetch('https://router.project-osrm.org/route/v1/driving/' + fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson');
-        const data = await res.json();
-        if (data.routes && data.routes[0]) return data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0]));
-      } catch (e) {}
-      return null;
+      // 차량/도보 경로 중 짧은 쪽
+      for (const base of [
+        'https://router.project-osrm.org/route/v1/driving/',
+        'https://routing.openstreetmap.de/routed-foot/route/v1/driving/'
+      ]) {
+        try {
+          const res = await fetch(base + fmt(a) + ';' + fmt(b) + '?overview=full&geometries=geojson');
+          const data = await res.json();
+          if (data.routes && data.routes[0]) candidates.push({
+            path: data.routes[0].geometry.coordinates.map(c => new kakao.maps.LatLng(c[1], c[0])),
+            distance: data.routes[0].distance
+          });
+        } catch (e) {}
+      }
+      if (!candidates.length) return null;
+      candidates.sort((x, y) => x.distance - y.distance);
+      return candidates[0].path;
     }
     async function drawRoadRoute(points, session) {
       let fullPath = [];
