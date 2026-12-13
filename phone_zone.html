@@ -703,12 +703,18 @@
       const inputName = nameEl ? nameEl.value.trim() : "";
       const authedName = localStorage.getItem('ammap_authed_name') || "";
       const loggedIn = !!(user && (user.email === SHARED_AUTH_EMAIL || user.email === ADMIN_AUTH_EMAIL));
-      // 안전을 위해 로그인 화면에서는 항상 공용 비밀번호를 입력받습니다.
-      group.style.display = '';
+      // 새로고침·재접속 시에는 비밀번호를 다시 받지만, 홈으로 돌아온 경우
+      // 이미 인증된 본인 이름이면 비밀번호 칸을 숨깁니다.
+      group.style.display = (loggedIn && inputName && inputName === authedName) ? 'none' : '';
     }
 
     async function ensureSharedAuth(nameVal) {
-      // 새로고침·재접속 시에도 공용 비밀번호를 매번 확인합니다.
+      // 새로고침·재접속 시에는 비밀번호를 다시 확인하고, 홈에서 돌아온
+      // 이미 인증된 본인 이름은 비밀번호 없이 시작합니다.
+      const user = firebase.auth().currentUser;
+      const authedName = localStorage.getItem('ammap_authed_name') || "";
+      if (user && (user.email === SHARED_AUTH_EMAIL || user.email === ADMIN_AUTH_EMAIL)
+          && nameVal && nameVal === authedName) return true;
       const pwdEl = document.getElementById('inputPassword');
       const password = pwdEl ? pwdEl.value : "";
       if (!password) { alert("공용 비밀번호를 입력해주세요."); return false; }
