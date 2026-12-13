@@ -4133,17 +4133,16 @@
 
     function openNavi(shortAddr, fullAddr) {
       const launchNavi = (lat, lng) => {
-        // 카카오내비 앱을 직접 열고, 안 열리면 카카오맵 길찾기 웹으로 넘깁니다.
-        const webUrl = 'https://map.kakao.com/link/to/' + encodeURIComponent(shortAddr) + ',' + lat + ',' + lng;
-        const appUrl = 'kakaonavi://navigate?ep=' + lat + ',' + lng + '&by=car';
-        const startedAt = Date.now();
-        const fallback = setTimeout(() => {
-          if (!document.hidden && Date.now() - startedAt < 2500) location.href = webUrl;
-        }, 1200);
-        document.addEventListener('visibilitychange', function onHide() {
-          if (document.hidden) { clearTimeout(fallback); document.removeEventListener('visibilitychange', onHide); }
-        });
-        location.href = appUrl;
+        // 특정 앱에 묶지 않고, 기기에 설치된 내비·지도 앱 선택창을 엽니다.
+        const label = encodeURIComponent(shortAddr);
+        if (/Android/i.test(navigator.userAgent)) {
+          location.href = 'intent://' + lat + ',' + lng + '?q=' + lat + ',' + lng + '(' + label + ')'
+            + '#Intent;scheme=geo;action=android.intent.action.VIEW;end';
+        } else if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          location.href = 'https://maps.apple.com/?daddr=' + lat + ',' + lng + '&q=' + label;
+        } else {
+          window.open('https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng, '_blank');
+        }
       };
       if (addrCoordCache[fullAddr] && addrCoordCache[fullAddr].coords) {
         launchNavi(addrCoordCache[fullAddr].coords.getLat(), addrCoordCache[fullAddr].coords.getLng());
