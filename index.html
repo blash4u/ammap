@@ -4574,7 +4574,7 @@
           const expandedHull = expandPolygonHull(hullPoints, 66);
 
           const routePath = orderedCoords.filter(Boolean);
-          if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
+          if (routePath.length >= 2) drawRoadRoute(routePath, session, expandPolygonHull(hullPoints, 99));
           zonePolygon = new kakao.maps.Polygon({
             map: map,
             path: expandedHull,
