@@ -601,6 +601,7 @@
 
     #printZoneAddressSheet, #adminZoneStatsPrintSheet { display: none !important; }
     @media print {
+      @page { size: A4 landscape; margin: 5mm; }
       body:not(.printing-admin-stats) {
         width: 287mm !important;
         height: 200mm !important;
@@ -1997,21 +1998,31 @@
     function printFullscreenMap() {
       updateFullscreenZoneBadge();
       const wrapper = document.getElementById('map-wrapper');
+      if (!wrapper || !map) { window.print(); return; }
 
-      // 사용자가 지도에서 조절한 위치/배율은 절대 건드리지 않고, 현재 전체화면 크기를 A4 가로 용지(약 1075 x 745px)에 비례 축소 매핑
-      const srcW = (wrapper && wrapper.offsetWidth) ? wrapper.offsetWidth : (window.innerWidth || 1920);
-      const srcH = (wrapper && wrapper.offsetHeight) ? wrapper.offsetHeight : (window.innerHeight || 1080);
-      const a4PrintableW = 1075; // 287mm @ 96dpi
-      const a4PrintableH = 745;  // 200mm @ 96dpi
-      const fitScale = Math.min(a4PrintableW / srcW, a4PrintableH / srcH);
+      // 기기 화면 크기와 상관없이 A4 절반(A5 가로 200x141mm) 크기로 고정 출력합니다.
+      // 인쇄 전 지도 영역을 고정 비율로 바꿔 다시 맞추고, 인쇄 후 원래대로 돌립니다.
+      const prevStyle = wrapper.getAttribute('style') || '';
+      wrapper.style.setProperty('position', 'fixed', 'important');
+      wrapper.style.setProperty('left', '0', 'important');
+      wrapper.style.setProperty('top', '0', 'important');
+      wrapper.style.setProperty('width', '1000px', 'important');
+      wrapper.style.setProperty('height', '707px', 'important');
+      wrapper.style.setProperty('z-index', '9999', 'important');
+      wrapper.style.setProperty('--print-src-w', '1000px');
+      wrapper.style.setProperty('--print-src-h', '707px');
+      wrapper.style.setProperty('--print-scale', '0.756');
 
-      if (wrapper) {
-        wrapper.style.setProperty('--print-src-w', srcW + 'px');
-        wrapper.style.setProperty('--print-src-h', srcH + 'px');
-        wrapper.style.setProperty('--print-scale', fitScale.toFixed(5));
-      }
+      const restore = () => {
+        wrapper.setAttribute('style', prevStyle);
+        if (map) map.relayout();
+        window.removeEventListener('afterprint', restore);
+      };
+      window.addEventListener('afterprint', restore);
 
-      window.print();
+      map.relayout();
+      if (currentBounds) map.setBounds(currentBounds, 55);
+      setTimeout(() => window.print(), 700);
     }
 
     // 관리자 Auth 재인증 기반 인플레이스 편집 모드 토글
