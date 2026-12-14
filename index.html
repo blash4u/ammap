@@ -1538,7 +1538,9 @@
     let zonePolygon = null;
     let routeLine = null;
     let routeLines = [];        
-    let currentBounds = null;      
+    let currentBounds = null;
+    let currentOutlineBounds = null;
+    function fitOutlineBounds() { if (map && currentOutlineBounds) map.setBounds(currentOutlineBounds, 10); else if (map && currentBounds) map.setBounds(currentBounds, 10); }      
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
     let focusedAddr = null, currentDrawSession = 0;
@@ -2080,9 +2082,7 @@
       setTimeout(() => {
         if (map) {
           map.relayout();
-          if (currentBounds) {
-            map.setBounds(currentBounds, 55);
-          }
+          fitOutlineBounds();
         }
       }, 250);
     }
@@ -2114,7 +2114,7 @@
       window.addEventListener('afterprint', restore);
 
       map.relayout();
-      if (currentBounds) map.setBounds(currentBounds, 55);
+      fitOutlineBounds();
       setTimeout(() => window.print(), 700);
     }
 
@@ -4631,6 +4631,8 @@
 
         if (allCoords.length >= 3) {
           const expandedHull = expandPolygonHull(calculateConvexHull(allCoords), 60);
+          currentOutlineBounds = new kakao.maps.LatLngBounds();
+          expandedHull.forEach(pt => currentOutlineBounds.extend(pt));
 
           const routePath = orderedCoords.filter(Boolean);
           if (routePath.length >= 2) drawRoadRoute(routePath, session, expandedHull);
@@ -4650,11 +4652,9 @@
 
         if (!fitBounds || focusedAddr) return;
         if (allCoords.length >= 3) {
-          const fit = new kakao.maps.LatLngBounds();
-          expandPolygonHull(calculateConvexHull(allCoords), 60).forEach(pt => fit.extend(pt));
-          map.setBounds(fit, 30);
+          fitOutlineBounds();
         } else if (boundedPinCount > 1 && currentBounds) {
-            map.setBounds(currentBounds, 55);
+            map.setBounds(currentBounds, 10);
         } else if (boundedPinCount === 1 && firstBoundedPos) {
             map.setCenter(firstBoundedPos);
             map.setLevel(4);
@@ -4821,9 +4821,7 @@
         activeFocusOverlay = null;
       }
 
-      if (currentBounds && map) {
-        map.setBounds(currentBounds, 55);
-      }
+      fitOutlineBounds();
     }
 
     // 전체 가구 한눈에 보기 토글 (한 번 클릭: 전체 활성화 / 다시 클릭: 초기 흐림 상태로 비활성화)
@@ -4864,8 +4862,8 @@
         activeFocusOverlay = null; 
       }
 
-      if (currentBounds && map) {
-        map.setBounds(currentBounds, 55);
+      if (currentOutlineBounds && map) {
+        fitOutlineBounds();
       } else {
         drawPinsForCurrentZone(true);
       }
