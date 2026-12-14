@@ -776,13 +776,13 @@
     .info-bar-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
     .btn-all-pins { flex: 1; background: #4a6da7; color: #ffffff; border: none; padding: 6px 0; margin-right: 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background-color 0.2s; }
     .btn-all-pins .btn-short { display: none; }
-    @media (max-width: 768px) {
+    @media (max-width: 600px) {
       .btn-all-pins { flex: 0 0 auto; background: #64748b; padding: 5px 8px; margin-right: 6px; border-radius: 4px; font-size: 11px; min-width: 50px; box-shadow: none; }
       .btn-all-pins .btn-full { display: none; }
       .btn-all-pins .btn-short { display: inline; }
     }
     .btn-all-pins.active { background: #1d4ed8; box-shadow: 0 0 0 2px #93c5fd; }
-    @media (max-width: 768px) { .btn-all-pins.active { box-shadow: none; } }
+    @media (max-width: 600px) { .btn-all-pins.active { box-shadow: none; } }
 
     .status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .pin-counter { font-size: 11px; color: #4a6da7; font-weight: 700; }
