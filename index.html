@@ -1312,7 +1312,7 @@
       <div class="fs-top-controls">
         <div id="fsZoneBadge" class="fs-zone-badge">안면도 구역카드</div>
         <div class="fs-btn-group">
-          <button class="btn-fs-print" onclick="toggleRoadLines()" id="btnRoadToggle">🛣️ 길 끄기</button>
+          <!-- 도로 기능 임시 비활성화 <button class="btn-fs-print" onclick="toggleRoadLines()" id="btnRoadToggle">🛣️ 길 끄기</button> -->
           <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
           <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
           <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
@@ -1324,8 +1324,8 @@
 
     <div class="info-bar">
       <div class="info-bar-top">
-        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()" title="전체 가구 보기/해제"><span class="btn-full">전체 가구 보기 해제 📍</span><span class="btn-short">가구</span></button>
-        <button id="btnRoadToggle2" class="btn-all-pins active" onclick="toggleRoadLines()" title="도로 보기/숨기기"><span class="btn-full">도로 숨기기 🛣️</span><span class="btn-short">도로</span></button>
+        <button id="btnAllPins" class="btn-all-pins" onclick="showAllPins()" title="전체 가구 보기/해제"><span class="btn-full">전체 가구 한눈에 보기 📍</span><span class="btn-short">가구</span></button>
+        <!-- 도로 기능 임시 비활성화 (아이패드에서 표시 안 됨) <button id="btnRoadToggle2" class="btn-all-pins" onclick="toggleRoadLines()" title="도로 보기/숨기기"><span class="btn-full">도로 보기 🛣️</span><span class="btn-short">도로</span></button> -->
         <button id="btnOutlineToggle" class="btn-all-pins active" onclick="toggleOutline()" title="외곽선 보기/숨기기"><span class="btn-full">외곽선 숨기기 ⭕</span><span class="btn-short">외곽선</span></button>
         <div class="status-actions">
           <span class="pin-counter" id="pinCount">가구: 0개</span>
@@ -1542,7 +1542,7 @@
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
     let focusedAddr = null, currentDrawSession = 0;
-    let isAllPinsHighlighted = true;
+    let isAllPinsHighlighted = false;
     let pendingSearchFocusIdx = null;
     
     let currentUser = ""; 
@@ -1986,7 +1986,7 @@
       const b = document.getElementById('btnOutlineToggle');
       if (b) { b.classList.toggle('active', outlineOn); const f=b.querySelector('.btn-full'); if(f) f.innerText = outlineOn ? '외곽선 숨기기 ⭕' : '외곽선 보기 ⭕'; }
     }
-    let roadLinesOn = true;
+    let roadLinesOn = false;
     function toggleRoadLines() {
       roadLinesOn = !roadLinesOn;
       routeLines.forEach(l => l.setMap(roadLinesOn ? map : null));
@@ -4102,11 +4102,11 @@
       }
       focusedAddr = null;
       if (!preserveMapView) {
-        isAllPinsHighlighted = true;
+        isAllPinsHighlighted = false;
         const btnAll = document.getElementById('btnAllPins');
         if (btnAll) {
-          btnAll.classList.add('active');
-          const bf2 = btnAll.querySelector('.btn-full'); if (bf2) bf2.innerText = '전체 가구 보기 해제 📍';
+          btnAll.classList.remove('active');
+          const bf2 = btnAll.querySelector('.btn-full'); if (bf2) bf2.innerText = '전체 가구 한눈에 보기 📍';
         }
       } 
       renderCurrentList();
@@ -4562,7 +4562,7 @@
       }
       return inside;
     }
-    async function drawRoadRoute(points, session, hull) { drawAllRoads(points, session, hull); }
+    async function drawRoadRoute(points, session, hull) { /* 도로 기능 임시 비활성화 */ return; }
     let allRoadsCache = null;
     async function drawAllRoads(points, session, hull) {
       if (!allRoadsCache) {
