@@ -774,13 +774,8 @@
 
     .info-bar { background-color: #ffffff; padding: 8px 12px; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
     .info-bar-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-    .btn-all-pins { flex: 1; background: #4a6da7; color: #ffffff; border: none; padding: 6px 0; margin-right: 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background-color 0.2s; }
-    .btn-all-pins.active { background: #1d4ed8; box-shadow: 0 0 0 2px #93c5fd; }
-    @media (max-width: 768px) {
-      .btn-all-pins { flex: 0 0 42px; padding: 6px 0; margin-right: 8px; font-size: 18px; }
-      .btn-all-pins .btn-label { display: none; }
-      .btn-all-pins:not(.active) { opacity: 0.55; }
-    }
+    .btn-all-pins { flex: 0 0 auto; background: #64748b; color: #ffffff; border: none; padding: 5px 8px; margin-right: 6px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; min-width: 50px; transition: background-color 0.2s; }
+    .btn-all-pins.active { background: #1d4ed8; }
 
     .status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .pin-counter { font-size: 11px; color: #4a6da7; font-weight: 700; }
@@ -1322,9 +1317,9 @@
 
     <div class="info-bar">
       <div class="info-bar-top">
-        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()" title="전체 가구 보기">📍<span class="btn-label"> 전체 가구 보기 해제</span></button>
-        <button id="btnRoadToggle2" class="btn-all-pins active" onclick="toggleRoadLines()" title="도로 보기/숨기기">🛣️<span class="btn-label"> 도로 숨기기</span></button>
-        <button id="btnOutlineToggle" class="btn-all-pins active" onclick="toggleOutline()" title="외곽선 보기/숨기기">⭕<span class="btn-label"> 외곽선 숨기기</span></button>
+        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()" title="전체 가구 보기/해제">가구</button>
+        <button id="btnRoadToggle2" class="btn-all-pins active" onclick="toggleRoadLines()" title="도로 보기/숨기기">도로</button>
+        <button id="btnOutlineToggle" class="btn-all-pins active" onclick="toggleOutline()" title="외곽선 보기/숨기기">외곽선</button>
         <div class="status-actions">
           <span class="pin-counter" id="pinCount">가구: 0개</span>
           <span class="prog-text" id="progRatio">0 / 0 (0%)</span>
@@ -1982,7 +1977,7 @@
       outlineOn = !outlineOn;
       if (zonePolygon) zonePolygon.setMap(outlineOn ? map : null);
       const b = document.getElementById('btnOutlineToggle');
-      if (b) { b.innerHTML = '⭕<span class="btn-label"> ' + (outlineOn ? '외곽선 숨기기' : '외곽선 보기') + '</span>'; b.classList.toggle('active', outlineOn); }
+      if (b) { b.classList.toggle('active', outlineOn); }
     }
     let roadLinesOn = true;
     function toggleRoadLines() {
@@ -1991,7 +1986,7 @@
       const b = document.getElementById('btnRoadToggle');
       if (b) b.innerText = roadLinesOn ? '🛣️ 길 끄기' : '🛣️ 길 켜기';
       const b2 = document.getElementById('btnRoadToggle2');
-      if (b2) { b2.innerHTML = '🛣️<span class="btn-label"> ' + (roadLinesOn ? '도로 숨기기' : '도로 보기') + '</span>'; b2.classList.toggle('active', roadLinesOn); }
+      if (b2) { b2.classList.toggle('active', roadLinesOn); }
     }
     let drawMemoOn = false;
     function toggleDrawMemo() {
@@ -4104,7 +4099,7 @@
         const btnAll = document.getElementById('btnAllPins');
         if (btnAll) {
           btnAll.classList.add('active');
-          btnAll.innerHTML = '📍<span class="btn-label"> 전체 가구 보기 해제</span>';
+          
         }
       } 
       renderCurrentList();
@@ -4837,7 +4832,7 @@
       const btnAll = document.getElementById('btnAllPins');
       if (btnAll) {
         btnAll.classList.toggle('active', isAllPinsHighlighted);
-        btnAll.innerHTML = '📍<span class="btn-label"> ' + (isAllPinsHighlighted ? '전체 가구 보기 해제' : '전체 가구 한눈에 보기') + '</span>';
+        
       }
 
       document.querySelectorAll('.house-card').forEach(c => c.classList.remove('focused')); 
