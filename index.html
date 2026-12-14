@@ -776,6 +776,12 @@
     .info-bar-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
     .btn-all-pins { flex: 1; background: #4a6da7; color: #ffffff; border: none; padding: 6px 0; margin-right: 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transition: background-color 0.2s; }
     .btn-all-pins.active { background: #1d4ed8; box-shadow: 0 0 0 2px #93c5fd; }
+    @media (max-width: 768px) {
+      .btn-all-pins { flex: 0 0 42px; padding: 6px 0; margin-right: 8px; font-size: 18px; }
+      .btn-all-pins .btn-label { display: none; }
+      .btn-all-pins:not(.active) { opacity: 0.55; }
+    }
+
     .status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .pin-counter { font-size: 11px; color: #4a6da7; font-weight: 700; }
     .prog-text { font-size: 12px; color: #10b981; font-weight: 800; }
@@ -965,10 +971,9 @@
       background-color: #059669 !important;
     }
 
-    /* 구역 초기 진입 시 전체 핀 흐림 처리 (클릭은 가능) */
+    /* 전체 보기 해제 시 1번 핀만 남기고 나머지 숨김 */
     .box-house-marker.initial-faint {
-      opacity: 0.28;
-      filter: grayscale(35%);
+      display: none;
     }
 
     /* 상세 주소 클릭 시 나머지 가구 흐림(Dimmed) 처리 */
@@ -1317,9 +1322,9 @@
 
     <div class="info-bar">
       <div class="info-bar-top">
-        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()">전체 가구 보기 해제 📍</button>
-        <button id="btnRoadToggle2" class="btn-all-pins" onclick="toggleRoadLines()">도로 숨기기 🛣️</button>
-        <button id="btnOutlineToggle" class="btn-all-pins" onclick="toggleOutline()">외곽선 숨기기 ⭕</button>
+        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()" title="전체 가구 보기">📍<span class="btn-label"> 전체 가구 보기 해제</span></button>
+        <button id="btnRoadToggle2" class="btn-all-pins active" onclick="toggleRoadLines()" title="도로 보기/숨기기">🛣️<span class="btn-label"> 도로 숨기기</span></button>
+        <button id="btnOutlineToggle" class="btn-all-pins active" onclick="toggleOutline()" title="외곽선 보기/숨기기">⭕<span class="btn-label"> 외곽선 숨기기</span></button>
         <div class="status-actions">
           <span class="pin-counter" id="pinCount">가구: 0개</span>
           <span class="prog-text" id="progRatio">0 / 0 (0%)</span>
@@ -1977,7 +1982,7 @@
       outlineOn = !outlineOn;
       if (zonePolygon) zonePolygon.setMap(outlineOn ? map : null);
       const b = document.getElementById('btnOutlineToggle');
-      if (b) b.innerText = outlineOn ? '외곽선 숨기기 ⭕' : '외곽선 보기 ⭕';
+      if (b) { b.innerHTML = '⭕<span class="btn-label"> ' + (outlineOn ? '외곽선 숨기기' : '외곽선 보기') + '</span>'; b.classList.toggle('active', outlineOn); }
     }
     let roadLinesOn = true;
     function toggleRoadLines() {
@@ -1986,7 +1991,7 @@
       const b = document.getElementById('btnRoadToggle');
       if (b) b.innerText = roadLinesOn ? '🛣️ 길 끄기' : '🛣️ 길 켜기';
       const b2 = document.getElementById('btnRoadToggle2');
-      if (b2) b2.innerText = roadLinesOn ? '도로 숨기기 🛣️' : '도로 보기 🛣️';
+      if (b2) { b2.innerHTML = '🛣️<span class="btn-label"> ' + (roadLinesOn ? '도로 숨기기' : '도로 보기') + '</span>'; b2.classList.toggle('active', roadLinesOn); }
     }
     let drawMemoOn = false;
     function toggleDrawMemo() {
@@ -4099,7 +4104,7 @@
         const btnAll = document.getElementById('btnAllPins');
         if (btnAll) {
           btnAll.classList.add('active');
-          btnAll.innerText = '전체 가구 보기 해제 📍';
+          btnAll.innerHTML = '📍<span class="btn-label"> 전체 가구 보기 해제</span>';
         }
       } 
       renderCurrentList();
@@ -4832,7 +4837,7 @@
       const btnAll = document.getElementById('btnAllPins');
       if (btnAll) {
         btnAll.classList.toggle('active', isAllPinsHighlighted);
-        btnAll.innerText = isAllPinsHighlighted ? '전체 가구 보기 해제 📍' : '전체 가구 한눈에 보기 📍';
+        btnAll.innerHTML = '📍<span class="btn-label"> ' + (isAllPinsHighlighted ? '전체 가구 보기 해제' : '전체 가구 한눈에 보기') + '</span>';
       }
 
       document.querySelectorAll('.house-card').forEach(c => c.classList.remove('focused')); 
