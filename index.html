@@ -784,7 +784,7 @@
     .btn-all-pins.active { background: #1d4ed8; box-shadow: 0 0 0 2px #93c5fd; }
     @media (max-width: 600px) { .btn-all-pins.active { box-shadow: none; } }
 
-    .status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .status-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
     .pin-counter { font-size: 11px; color: #4a6da7; font-weight: 700; }
     .prog-text { font-size: 12px; color: #10b981; font-weight: 800; }
     .btn-reset-zone { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; }
@@ -2393,7 +2393,7 @@
       zone.title = updatedTitle;
       zone.newSubTitle = updatedTitle;
       const subEl = document.getElementById('subZoneTitle');
-      if (subEl) subEl.innerText = updatedTitle;
+      if (subEl) subEl.innerText = updatedTitle.replace(/\(\d+가구\)$/, '').trim();
 
       const safeFirebaseKey = `${curTown}_${curVillage}_${curZoneKey}`.replace(/[.#$[\]\/]/g, '_');
       const payload = {
@@ -4160,7 +4160,7 @@
         updateProgressUI(); 
         return; 
       }
-      document.getElementById('subZoneTitle').innerText = zone.newSubTitle;
+      document.getElementById('subZoneTitle').innerText = (zone.newSubTitle || '').replace(/\(\d+가구\)$/, '').trim();
 
       const searchInput = document.getElementById('zoneTitleSearchInput');
       const activeSearchQuery = (searchInput ? searchInput.value : '').trim();
