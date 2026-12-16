@@ -220,6 +220,8 @@
 
     .sub-zone-title-container { text-align: center; background: #f0fdf4; padding: 10px; border-radius: 6px; border: 1px solid #bbf7d0; margin-top: 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .sub-zone-title { font-size: 16px; color: #0f172a; font-weight: 900; }
+    .sub-zone-title-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+    .btn-zone-nav { background: none; border: none; color: #16a34a; font-size: 15px; cursor: pointer; padding: 2px 6px; line-height: 1; }
     .sub-zone-date { font-size: 12px; color: #166534; font-weight: bold; background: #dcfce7; padding: 2px 8px; border-radius: 12px; display: inline-block; }
 
     /* 전화구역 전용 카드 리스트 */
@@ -1052,6 +1054,22 @@
       return null;
     }
 
+    function moveZoneCard(delta) {
+      const zone = getCurrentZoneObject();
+      if (!zone || !zone.globalNum) return;
+      const nums = [];
+      for (const town in PHONE_ZONE_DATABASE) {
+        for (const village in PHONE_ZONE_DATABASE[town]) {
+          const zones = PHONE_ZONE_DATABASE[town][village];
+          for (const key in zones) { if (zones[key].globalNum) nums.push(zones[key].globalNum); }
+        }
+      }
+      nums.sort();
+      const idx = nums.indexOf(zone.globalNum);
+      const next = nums[idx + delta];
+      if (next) processZoneSelection(next);
+    }
+
     function onZoneChange() {
       focusedAddr = null;
       renderCurrentList();
@@ -1173,7 +1191,7 @@
       }
 
       document.getElementById('subZoneTitleContainer').innerHTML = `
-        <div class="sub-zone-title">전화구역 ${parseInt(zone.globalNum, 10)}번 - ${zone.newSubTitle}</div>
+        <div class="sub-zone-title-row"><button class="btn-zone-nav" onclick="moveZoneCard(-1)" title="이전 카드">◀</button><div class="sub-zone-title">전화구역 ${parseInt(zone.globalNum, 10)}번 - ${(zone.newSubTitle || '').replace(/\s*\d+번$/, '').trim()}</div><button class="btn-zone-nav" onclick="moveZoneCard(1)" title="다음 카드">▶</button></div>
         <div class="sub-zone-date">최근 완료일: ${lastDateStr}</div>
       `;
 
