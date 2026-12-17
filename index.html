@@ -588,14 +588,29 @@
     .fs-btn-group .btn-close-fs,
     .fs-btn-group .btn-fs-print {
       width: 72px;
-      padding: 8px 0;
+      height: 36px;
+      padding: 4px 6px;
       text-align: center;
       font-size: 12px;
+      font-weight: bold;
+      background: #5c82c2;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      box-shadow: none;
+      cursor: pointer;
     }
     .fs-menu-dropdown {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 2px;
+      background: #5c82c2;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .fs-menu-dropdown .btn-close-fs,
+    .fs-menu-dropdown .btn-fs-print {
+      border-radius: 0;
     }
 
     .btn-fs-print {
@@ -2219,7 +2234,9 @@
       if (!wrapper || !map) { window.print(); return; }
 
       // 기기 화면 크기와 상관없이 A4 절반(A5 가로 200x141mm) 크기로 고정 출력합니다.
-      // 인쇄 전 지도 영역을 고정 비율로 바꿔 다시 맞추고, 인쇄 후 원래대로 돌립니다.
+      // 현재 보이는 중심과 배율을 그대로 유지한 채 인쇄하고, 인쇄 후에도 원래대로 돌립니다.
+      const savedCenter = map.getCenter();
+      const savedLevel = map.getLevel();
       const prevStyle = wrapper.getAttribute('style') || '';
       wrapper.style.setProperty('position', 'fixed', 'important');
       wrapper.style.setProperty('left', '0', 'important');
@@ -2233,13 +2250,18 @@
 
       const restore = () => {
         wrapper.setAttribute('style', prevStyle);
-        if (map) map.relayout();
+        if (map) {
+          map.relayout();
+          map.setLevel(savedLevel);
+          map.setCenter(savedCenter);
+        }
         window.removeEventListener('afterprint', restore);
       };
       window.addEventListener('afterprint', restore);
 
       map.relayout();
-      fitOutlineBounds();
+      map.setLevel(savedLevel);
+      map.setCenter(savedCenter);
       setTimeout(() => window.print(), 700);
     }
 
