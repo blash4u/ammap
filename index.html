@@ -3257,12 +3257,12 @@
       const daysSince = lastRec && lastRec.timestamp ? Math.floor((Date.now() - lastRec.timestamp) / 86400000) : null;
 
       const infoRows = [
-        cardTitle ? `<div>🗂️ 카드 제목: <strong>${escapeHtml(cardTitle)}</strong></div>` : '',
-        zoneLabel ? `<div>📍 지역: ${escapeHtml(zoneLabel)}</div>` : '',
-        `<div>🏠 가구 수: <strong>${addrs.length}가구</strong></div>`,
-        `<div>✅ 현재 방문 진행: <strong>${doneCnt} / ${addrs.length}가구 (${progPct}%)</strong></div>`,
-        `<div>📊 총 완료 횟수: <strong>${history.length}회</strong></div>`,
-        lastRec ? `<div>🏁 마지막 완료: <strong>${fmtDate(lastRec.timestamp)}</strong> · 👤 ${escapeHtml(lastRec.user || '')}${daysSince !== null ? ` (${daysSince}일 전)` : ''}</div>` : '<div>🏁 마지막 완료: 기록 없음</div>'
+        cardTitle ? `<div>• 카드 제목: <strong>${escapeHtml(cardTitle)}</strong></div>` : '',
+        zoneLabel ? `<div>• 지역: ${escapeHtml(zoneLabel)}</div>` : '',
+        `<div>• 가구 수: <strong>${addrs.length}가구</strong></div>`,
+        `<div>• 현재 방문 진행: <strong>${doneCnt} / ${addrs.length}가구 (${progPct}%)</strong></div>`,
+        `<div>• 총 완료 횟수: <strong>${history.length}회</strong></div>`,
+        lastRec ? `<div>• 마지막 완료: <strong>${fmtDate(lastRec.timestamp)}</strong> · ${escapeHtml(lastRec.user || '')}${daysSince !== null ? ` (${daysSince}일 전)` : ''}</div>` : '<div>• 마지막 완료: 기록 없음</div>'
       ].join('');
 
       let rowsHtml = '';
@@ -3271,8 +3271,8 @@
         const range = (sTs && rec.timestamp && fmtDate(sTs) !== fmtDate(rec.timestamp)) ? `${fmtDate(sTs)} ~ ${fmtDate(rec.timestamp)}` : fmtDate(rec.timestamp);
         rowsHtml += `
           <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; background:#ffffff; border-radius:4px; margin-top:4px; border:1px solid #dbeafe;">
-            <span><strong>${idx + 1}회 완료</strong> · ${range}</span>
-            <span style="color:#1e40af; font-weight:bold;">👤 ${escapeHtml(rec.user || '')}</span>
+            <span>• <strong>${idx + 1}회 완료</strong> · ${range}</span>
+            <span style="color:#1e40af; font-weight:bold;">${escapeHtml(rec.user || '')}</span>
           </div>
         `;
       });
@@ -3307,11 +3307,33 @@
         const history = (globalCompletions[zNum] && globalCompletions[zNum].history) ? globalCompletions[zNum].history : [];
         const isDone = history.length > 0;
 
+        const addrs = (zObj && zObj.addrs) ? zObj.addrs : [];
+        let visitDoneCnt = 0;
+        if (found) {
+          const baseCity = (found.town === "오천면") ? "보령시" : "태안군";
+          addrs.forEach(addr => {
+            const pure = getPureRoadAddress(addr);
+            const full = pure.startsWith("충청남도") ? pure : `충청남도 ${baseCity} ${found.town} ${pure}`;
+            if (isAddressDone(full.replace(/[.#$[\]\/]/g, '_'))) visitDoneCnt++;
+          });
+        }
+        const visitPct = addrs.length > 0 ? Math.round((visitDoneCnt / addrs.length) * 100) : 0;
+        const fmtShort = ts => ts ? new Date(ts).toLocaleDateString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit' }) : '';
+        const lastRec = isDone ? history[history.length - 1] : null;
+        const daysSince = lastRec && lastRec.timestamp ? Math.floor((Date.now() - lastRec.timestamp) / 86400000) : null;
+        const detailHtml = `
+            <div>• 가구 수: <strong>${addrs.length}가구</strong></div>
+            <div>• 현재 방문 진행: <strong>${visitDoneCnt} / ${addrs.length}가구 (${visitPct}%)</strong></div>
+            <div>• 총 완료 횟수: <strong>${history.length}회</strong></div>
+            ${lastRec ? `<div>• 마지막 완료: <strong>${fmtShort(lastRec.timestamp)}</strong> · ${escapeHtml(lastRec.user || '')}${daysSince !== null ? ` (${daysSince}일 전)` : ''}</div>` : '<div>• 마지막 완료: 기록 없음</div>'}
+        `;
+
         let histHtml = '<span style="color:#64748b;">완료 기록 없음 (미방문)</span>';
         if (isDone) {
           histHtml = history.map((rec, idx) => {
-            const dStr = new Date(rec.timestamp).toLocaleDateString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit' });
-            return `<div>${idx + 1}회: <strong>${escapeHtml(rec.user)}</strong> (${dStr})</div>`;
+            const sTs = rec.startTimestamp || rec.timestamp;
+            const range = (sTs && rec.timestamp && fmtShort(sTs) !== fmtShort(rec.timestamp)) ? `${fmtShort(sTs)} ~ ${fmtShort(rec.timestamp)}` : fmtShort(rec.timestamp);
+            return `<div>• ${idx + 1}회 완료: ${range} · <strong>${escapeHtml(rec.user || '')}</strong></div>`;
           }).join('');
         }
 
@@ -3322,7 +3344,7 @@
               <span class="zprint-card-badge ${isDone ? 'done' : ''}">${isDone ? `완료 ${history.length}회` : '미완료'}</span>
             </div>
             <div class="zprint-card-name">${escapeHtml(cardTitle)}</div>
-            <div class="zprint-card-history">${histHtml}</div>
+            <div class="zprint-card-history">${detailHtml}${histHtml}</div>
           </div>
         `;
       }).join('');
