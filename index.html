@@ -587,10 +587,15 @@
     }
     .fs-btn-group .btn-close-fs,
     .fs-btn-group .btn-fs-print {
-      width: 92px;
+      width: 72px;
       padding: 8px 0;
       text-align: center;
       font-size: 12px;
+    }
+    .fs-menu-dropdown {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .btn-fs-print {
@@ -1422,10 +1427,13 @@
       <div class="fs-top-controls">
         <div id="fsZoneBadge" class="fs-zone-badge">안면도 구역카드</div>
         <div class="fs-btn-group">
-          <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
-          <button class="btn-fs-print" onclick="toggleDrawMemo()">그리기</button>
-          <button class="btn-fs-print" onclick="clearDrawMemo()">지우기</button>
-          <button class="btn-fs-print" onclick="printFullscreenMap()">인쇄</button>
+          <button class="btn-close-fs" onclick="toggleFsMenu(event)">메뉴</button>
+          <div id="fsMenuDropdown" class="fs-menu-dropdown" style="display:none;">
+            <button class="btn-fs-print" onclick="printFullscreenMap()">인쇄</button>
+            <button class="btn-fs-print" onclick="toggleDrawMemo()">그리기</button>
+            <button class="btn-fs-print" onclick="clearDrawMemo()">지우기</button>
+            <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기</button>
+          </div>
         </div>
       </div>
         <div id="map-status">지도 정보를 불러오는 중...</div>
@@ -2178,7 +2186,15 @@
     }
 
     // 메인 지도 전체 화면 토글
+    function toggleFsMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('fsMenuDropdown');
+      if (dd) dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'flex' : 'none';
+    }
+
     function toggleMapFullscreen() {
+      const dd = document.getElementById('fsMenuDropdown');
+      if (dd) dd.style.display = 'none';
       const wrapper = document.getElementById('map-wrapper');
       wrapper.classList.toggle('fullscreen-mode');
       if (!wrapper.classList.contains('fullscreen-mode')) {
