@@ -547,6 +547,20 @@
       pointer-events: none;
     }
     #map-wrapper.fullscreen-mode .fs-top-controls { display: flex; }
+    .fs-bottom-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 10000;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    #map-wrapper.fullscreen-mode .fs-bottom-controls { display: flex; }
+    .fs-bottom-controls .btn-fs-print { pointer-events: auto; }
 
     .fs-zone-badge {
       background: rgba(255, 255, 255, 0.95);
@@ -558,10 +572,9 @@
       font-weight: 900;
       box-shadow: 0 4px 12px rgba(0,0,0,0.22);
       pointer-events: auto;
-      max-width: 52%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      max-width: calc(100% - 110px);
+      white-space: normal;
+      word-break: keep-all;
     }
 
     .fs-btn-group {
@@ -1402,12 +1415,13 @@
       <div class="fs-top-controls">
         <div id="fsZoneBadge" class="fs-zone-badge">안면도 구역카드</div>
         <div class="fs-btn-group">
-          <!-- 도로 기능 임시 비활성화 <button class="btn-fs-print" onclick="toggleRoadLines()" id="btnRoadToggle">🛣️ 길 끄기</button> -->
-          <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
-          <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
-          <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
           <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
         </div>
+      </div>
+      <div class="fs-bottom-controls">
+        <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
+        <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
+        <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
       </div>
         <div id="map-status">지도 정보를 불러오는 중...</div>
     </div>
