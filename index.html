@@ -532,6 +532,7 @@
       top: 0; left: 0;
       width: 100vw !important;
       height: 100vh !important;
+      height: 100dvh !important;
       z-index: 9999;
     }
     .fs-top-controls {
@@ -579,11 +580,17 @@
 
     .fs-btn-group {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
       gap: 6px;
       pointer-events: auto;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+    }
+    .fs-btn-group .btn-close-fs,
+    .fs-btn-group .btn-fs-print {
+      width: 92px;
+      padding: 8px 0;
+      text-align: center;
+      font-size: 12px;
     }
 
     .btn-fs-print {
@@ -1416,12 +1423,10 @@
         <div id="fsZoneBadge" class="fs-zone-badge">안면도 구역카드</div>
         <div class="fs-btn-group">
           <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
+          <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
+          <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
+          <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
         </div>
-      </div>
-      <div class="fs-bottom-controls" id="fsBottomControls">
-        <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
-        <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
-        <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
       </div>
         <div id="map-status">지도 정보를 불러오는 중...</div>
     </div>
@@ -2176,8 +2181,6 @@
     function toggleMapFullscreen() {
       const wrapper = document.getElementById('map-wrapper');
       wrapper.classList.toggle('fullscreen-mode');
-      const fsBottom = document.getElementById('fsBottomControls');
-      if (fsBottom) fsBottom.style.display = wrapper.classList.contains('fullscreen-mode') ? 'flex' : 'none';
       if (!wrapper.classList.contains('fullscreen-mode')) {
         drawMemoOn = false;
         const canvas = document.getElementById('drawMemoCanvas');
