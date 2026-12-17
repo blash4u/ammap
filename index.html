@@ -766,6 +766,88 @@
         color: #1e293b;
         line-height: 1.45;
       }
+
+      /* ★ S-13-KO 1/22 구역 배정 기록 양식 전용 인쇄 스타일 */
+      .s13-page {
+        width: 100%;
+        page-break-after: always;
+        break-after: page;
+        font-family: "Malgun Gothic", sans-serif;
+        color: #000000;
+      }
+      .s13-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .s13-title {
+        text-align: center;
+        font-size: 18px;
+        font-weight: 900;
+        margin-bottom: 6px;
+        letter-spacing: 1px;
+      }
+      .s13-meta-row {
+        font-size: 12px;
+        font-weight: bold;
+        margin-bottom: 6px;
+      }
+      .s13-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        border: 2px solid #000000;
+      }
+      .s13-table th, .s13-table td {
+        border: 1px solid #000000;
+        text-align: center;
+        vertical-align: middle;
+        padding: 2px 3px;
+        color: #000000;
+      }
+      .s13-table thead th {
+        font-size: 9.5px;
+        font-weight: bold;
+        background: #f1f5f9;
+        line-height: 1.25;
+      }
+      .s13-subhead th {
+        font-size: 8.5px !important;
+        padding: 2px 1px !important;
+        background: #f8fafc !important;
+      }
+      .s13-zone-num {
+        font-size: 11px;
+        font-weight: 900;
+      }
+      .s13-last-date {
+        font-size: 10.5px;
+        font-weight: bold;
+      }
+      .s13-pub-name {
+        font-size: 10px;
+        font-weight: bold;
+        height: 19px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-bottom: 1px solid #64748b !important;
+      }
+      .s13-date-cell {
+        font-size: 9.5px;
+        height: 18px;
+        padding: 1px 2px !important;
+      }
+      .s13-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 6px;
+        font-size: 9px;
+        color: #334155;
+      }
+      .s13-form-code {
+        font-weight: bold;
+      }
     }
     #map { width: 100%; height: 100%; touch-action: none !important; overscroll-behavior: none; }
     #map * { touch-action: none !important; }
@@ -1204,6 +1286,12 @@
               <button type="button" class="btn-zprint" onclick="printAdminZoneStats('고남면')">🖨️ 고남면</button>
               <button type="button" class="btn-zprint" onclick="printAdminZoneStats('오천면')">🖨️ 원산도</button>
             </div>
+            <div class="zone-print-row" style="padding-top:4px; border-top:1px dashed #cbd5e1;">
+              <span style="font-size:11px; font-weight:bold; color:#0f172a;">봉사 연도:</span>
+              <input type="text" id="s13ServiceYearInput" value="2025~26" style="width:68px; padding:3px 5px; border:1px solid #94a3b8; border-radius:4px; font-size:11px; font-weight:bold; text-align:center;">
+              <button type="button" class="btn-zprint primary" style="background:#0f172a; border-color:#0f172a;" onclick="printS13TerritoryRecord('ALL')">📋 S-13-KO 구역 배정 기록 출력 (전체)</button>
+              <button type="button" class="btn-zprint amber" onclick="printS13TerritoryRecord('PICKED')">📋 선택 번호 S-13 출력</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1217,7 +1305,8 @@
             <input type="number" id="manualCompZoneNum" placeholder="구역번호 (예: 1)" style="flex:1; min-width:95px; padding:7px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; outline:none;">
             <input type="text" id="manualCompUser" list="manualCompPubDatalist" placeholder="전도인 이름 (추가 시)" style="flex:1.2; min-width:100px; padding:7px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; outline:none;">
             <datalist id="manualCompPubDatalist"></datalist>
-            <input type="date" id="manualCompDate" style="flex:1.2; min-width:120px; padding:7px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; outline:none; background:#fff;">
+            <label style="display:flex; align-items:center; gap:3px; font-size:11px; color:#475569; font-weight:bold;">시작<input type="date" id="manualCompStartDate" style="padding:5px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px; outline:none; background:#fff;"></label>
+            <label style="display:flex; align-items:center; gap:3px; font-size:11px; color:#475569; font-weight:bold;">완료<input type="date" id="manualCompDate" style="padding:5px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px; outline:none; background:#fff;"></label>
           </div>
           <div style="display:flex; gap:6px;">
             <button onclick="addManualCompletion()" style="flex:1; background:#10b981; color:#ffffff; border:none; padding:8px; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">+ 완료 기록 추가</button>
@@ -2425,13 +2514,20 @@
       initAdminZoneUI();
       renderAdminStats();
       renderAdminHiddenZones();
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const todayVal = `${yyyy}-${mm}-${dd}`;
       const dateInput = document.getElementById('manualCompDate');
-      if (dateInput && !dateInput.value) {
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const dd = String(now.getDate()).padStart(2, '0');
-        dateInput.value = `${yyyy}-${mm}-${dd}`;
+      const startDateInput = document.getElementById('manualCompStartDate');
+      if (dateInput && !dateInput.value) dateInput.value = todayVal;
+      if (startDateInput && !startDateInput.value) startDateInput.value = todayVal;
+      const s13YearEl = document.getElementById('s13ServiceYearInput');
+      if (s13YearEl && !s13YearEl.dataset.initialized) {
+        const syStart = (now.getMonth() + 1 >= 9) ? yyyy : (yyyy - 1);
+        s13YearEl.value = `${syStart}~${String(syStart + 1).slice(-2)}`;
+        s13YearEl.dataset.initialized = '1';
       }
     }
     async function closeAdmin() {
@@ -3299,6 +3395,111 @@
       }
     }
 
+    function formatS13ShortDate(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
+    function printS13TerritoryRecord(mode) {
+      const allZoneNums = Object.keys(window.zoneToRegionMap).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      let targetNums = allZoneNums;
+      if (mode === 'PICKED') {
+        if (printPickedZoneSet.size === 0) {
+          alert('먼저 다중선택으로 출력할 구역 번호를 체크해 주세요.');
+          return;
+        }
+        targetNums = Array.from(printPickedZoneSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      }
+      if (targetNums.length === 0) {
+        alert('출력할 구역 데이터가 없습니다.');
+        return;
+      }
+
+      const yearInput = document.getElementById('s13ServiceYearInput');
+      const serviceYear = (yearInput && yearInput.value.trim()) ? yearInput.value.trim() : '2025~26';
+      const ROWS_PER_PAGE = 20;
+      let pagesHtml = '';
+
+      for (let i = 0; i < targetNums.length; i += ROWS_PER_PAGE) {
+        const chunk = targetNums.slice(i, i + ROWS_PER_PAGE);
+        let rowsHtml = '';
+
+        chunk.forEach(zNum => {
+          const displayNum = parseInt(zNum, 10);
+          const history = (globalCompletions[zNum] && Array.isArray(globalCompletions[zNum].history))
+            ? globalCompletions[zNum].history
+            : [];
+          const lastRec = history.length > 0 ? history[history.length - 1] : null;
+          const lastDateStr = lastRec ? formatS13ShortDate(lastRec.timestamp) : '';
+
+          // 가장 최근 4건까지 우측 4개 배정 열에 표시
+          const recent4 = history.slice(-4);
+          let slotsHtml = '';
+          for (let s = 0; s < 4; s++) {
+            const rec = recent4[s] || null;
+            const pubName = rec ? escapeHtml(rec.user) : '';
+            const startStr = rec ? formatS13ShortDate(rec.startTimestamp || rec.timestamp) : '';
+            const endStr = rec ? formatS13ShortDate(rec.timestamp) : '';
+            slotsHtml += `
+              <td colspan="2" style="padding:0;">
+                <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
+                  <tr>
+                    <td colspan="2" class="s13-pub-name" style="border:none; border-bottom:1px solid #475569;">${pubName}</td>
+                  </tr>
+                  <tr>
+                    <td class="s13-date-cell" style="border:none; border-right:1px solid #475569;">${startStr}</td>
+                    <td class="s13-date-cell" style="border:none;">${endStr}</td>
+                  </tr>
+                </table>
+              </td>
+            `;
+          }
+
+          rowsHtml += `
+            <tr>
+              <td class="s13-zone-num">${displayNum}</td>
+              <td class="s13-last-date">${lastDateStr}</td>
+              ${slotsHtml}
+            </tr>
+          `;
+        });
+
+        pagesHtml += `
+          <div class="s13-page">
+            <div class="s13-title">구역 배정 기록</div>
+            <div class="s13-meta-row">봉사 연도: ${escapeHtml(serviceYear)}</div>
+            <table class="s13-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" style="width:7%;">구역<br>번호</th>
+                  <th rowspan="2" style="width:11%;">마지막으로<br>완료한 날짜*</th>
+                  <th colspan="2" style="width:20.5%;">배정된 전도인</th>
+                  <th colspan="2" style="width:20.5%;">배정된 전도인</th>
+                  <th colspan="2" style="width:20.5%;">배정된 전도인</th>
+                  <th colspan="2" style="width:20.5%;">배정된 전도인</th>
+                </tr>
+                <tr class="s13-subhead">
+                  <th>배정 날짜</th><th>완료 날짜</th>
+                  <th>배정 날짜</th><th>완료 날짜</th>
+                  <th>배정 날짜</th><th>완료 날짜</th>
+                  <th>배정 날짜</th><th>완료 날짜</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="s13-footer">
+              <span class="s13-form-code">S-13-KO 1/22</span>
+              <span>*새로운 시트를 사용할 때 이 열을 사용하여 각 구역을 마지막으로 완료한 날짜를 기록하십시오</span>
+            </div>
+          </div>
+        `;
+      }
+
+      executeAdminZoneStatsPrint(pagesHtml);
+    }
+
     function initConsonantFilter() {
       const bar = document.getElementById('pubFilterBar');
       bar.innerHTML = '';
@@ -3385,10 +3586,12 @@
       const zoneInput = document.getElementById('manualCompZoneNum');
       const userInput = document.getElementById('manualCompUser');
       const dateInput = document.getElementById('manualCompDate');
+      const startDateInput = document.getElementById('manualCompStartDate');
 
       const rawNum = (zoneInput ? zoneInput.value : '').trim();
       const userName = (userInput ? userInput.value : '').trim();
       const dateVal = (dateInput ? dateInput.value : '').trim();
+      const startDateVal = (startDateInput ? startDateInput.value : '').trim();
 
       if (!rawNum) {
         alert('구역번호를 입력해 주세요.');
@@ -3421,10 +3624,19 @@
         }
       }
 
+      let startTs = ts;
+      if (startDateVal) {
+        const sp = startDateVal.split('-');
+        if (sp.length === 3) {
+          const sd = new Date(parseInt(sp[0], 10), parseInt(sp[1], 10) - 1, parseInt(sp[2], 10), 12, 0, 0);
+          if (!isNaN(sd.getTime())) startTs = sd.getTime();
+        }
+      }
+
       db.ref('zone_completions/' + paddedZoneNum).once('value').then(snap => {
         const data = snap.val() || { history: [] };
         if (!Array.isArray(data.history)) data.history = [];
-        data.history.push({ user: userName, timestamp: ts });
+        data.history.push({ user: userName, startTimestamp: startTs, timestamp: ts });
         data.history.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
         return db.ref('zone_completions/' + paddedZoneNum).set(data);
       }).then(() => {
@@ -3531,8 +3743,11 @@
         li.style.flexDirection = 'column'; li.style.alignItems = 'flex-start';
         let html = `<div style="width:100%; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;"><span><strong style="color:#4a6da7;">${parseInt(data.zoneNum, 10)}번 구역</strong> (총 ${data.history.length}회 완료)</span><button class="btn-delete" onclick="removeAllCompletionsForZone('${data.zoneNum}')">전체 삭제</button></div>`;
         data.history.forEach((record, index) => {
-          const dateStr = new Date(record.timestamp).toLocaleDateString();
-          html += `<div class="comp-history-item"><span>${index + 1}회: <strong>${record.user}</strong> / ${dateStr}</span><button class="btn-delete" onclick="removeCompletion('${data.zoneNum}', ${index})">삭제</button></div>`;
+          const sTs = record.startTimestamp || record.timestamp;
+          const sDateStr = sTs ? new Date(sTs).toLocaleDateString('ko-KR') : '';
+          const eDateStr = record.timestamp ? new Date(record.timestamp).toLocaleDateString('ko-KR') : '';
+          const rangeText = (sDateStr && sDateStr !== eDateStr) ? `${sDateStr} ~ ${eDateStr}` : eDateStr;
+          html += `<div class="comp-history-item"><span>${index + 1}회: <strong>${record.user}</strong> / ${rangeText}</span><button class="btn-delete" onclick="removeCompletion('${data.zoneNum}', ${index})">삭제</button></div>`;
         });
         li.innerHTML = html; ul.appendChild(li);
       });
@@ -4379,10 +4594,19 @@
         
         if (allOthersDone) {
           const zoneGlobalNum = zone.globalNum;
+          const nowTs = Date.now();
+          let earliestStartTs = nowTs;
+          zone.addrs.forEach(a => {
+            const sk = getFullAddr(a).replace(/[.#$[\]\/]/g, '_');
+            const v = doneMap[sk];
+            if (v && typeof v === 'object' && v.timestamp && v.timestamp < earliestStartTs) {
+              earliestStartTs = v.timestamp;
+            }
+          });
           db.ref('zone_completions/' + zoneGlobalNum).once('value').then(snap => {
             let data = snap.val() || { history: [] }; 
             if(!data.history) data.history = [];
-            data.history.push({ user: currentUser, timestamp: Date.now() }); 
+            data.history.push({ user: currentUser, startTimestamp: earliestStartTs, timestamp: nowTs }); 
             db.ref('zone_completions/' + zoneGlobalNum).set(data);
           });
           setTimeout(() => alert(`🎉 수고하셨습니다!\n\n${currentUser} 전도인님, 해당 구역의 모든 방문을 완료했습니다.`), 300);
