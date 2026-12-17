@@ -549,10 +549,10 @@
     #map-wrapper.fullscreen-mode .fs-top-controls { display: flex; }
     .fs-bottom-controls {
       position: absolute;
-      bottom: 14px;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
       left: 14px;
       right: 14px;
-      z-index: 10000;
+      z-index: 10001;
       display: none;
       justify-content: center;
       align-items: center;
