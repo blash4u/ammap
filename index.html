@@ -1418,7 +1418,7 @@
           <button class="btn-close-fs" onclick="toggleMapFullscreen()">닫기 ✕</button>
         </div>
       </div>
-      <div class="fs-bottom-controls">
+      <div class="fs-bottom-controls" id="fsBottomControls">
         <button class="btn-fs-print" onclick="toggleDrawMemo()">✏️ 그리기</button>
         <button class="btn-fs-print" onclick="clearDrawMemo()">🧹 지우기</button>
         <button class="btn-fs-print" onclick="printFullscreenMap()">🖨️ 인쇄</button>
@@ -2176,6 +2176,8 @@
     function toggleMapFullscreen() {
       const wrapper = document.getElementById('map-wrapper');
       wrapper.classList.toggle('fullscreen-mode');
+      const fsBottom = document.getElementById('fsBottomControls');
+      if (fsBottom) fsBottom.style.display = wrapper.classList.contains('fullscreen-mode') ? 'flex' : 'none';
       if (!wrapper.classList.contains('fullscreen-mode')) {
         drawMemoOn = false;
         const canvas = document.getElementById('drawMemoCanvas');
