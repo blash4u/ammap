@@ -1456,7 +1456,7 @@
 
     <div class="info-bar">
       <div class="info-bar-top">
-        <button id="btnAllPins" class="btn-all-pins" onclick="showAllPins()" title="전체 가구 보기/해제"><span class="btn-full">전체 가구 한눈에 보기 📍</span><span class="btn-short">가구</span></button>
+        <button id="btnAllPins" class="btn-all-pins active" onclick="showAllPins()" title="전체 가구 보기/해제"><span class="btn-full">전체 가구 보기 해제 📍</span><span class="btn-short">가구</span></button>
         <!-- 도로 기능 임시 비활성화 (아이패드에서 표시 안 됨) <button id="btnRoadToggle2" class="btn-all-pins" onclick="toggleRoadLines()" title="도로 보기/숨기기"><span class="btn-full">도로 보기 🛣️</span><span class="btn-short">도로</span></button> -->
         <button id="btnOutlineToggle" class="btn-all-pins active" onclick="toggleOutline()" title="외곽선 보기/숨기기"><span class="btn-full">외곽선 숨기기 ⭕</span><span class="btn-short">외곽선</span></button>
         <div class="status-actions">
@@ -1676,7 +1676,7 @@
     let addrCoordCache = {};
     let curTown = "", curVillage = "", curZoneKey = "";
     let focusedAddr = null, currentDrawSession = 0;
-    let isAllPinsHighlighted = false;
+    let isAllPinsHighlighted = true;
     let pendingSearchFocusIdx = null;
     
     let currentUser = ""; 
@@ -4415,11 +4415,11 @@
       }
       focusedAddr = null;
       if (!preserveMapView) {
-        isAllPinsHighlighted = false;
+        isAllPinsHighlighted = true;
         const btnAll = document.getElementById('btnAllPins');
         if (btnAll) {
-          btnAll.classList.remove('active');
-          const bf2 = btnAll.querySelector('.btn-full'); if (bf2) bf2.innerText = '전체 가구 한눈에 보기 📍';
+          btnAll.classList.add('active');
+          const bf2 = btnAll.querySelector('.btn-full'); if (bf2) bf2.innerText = '전체 가구 보기 해제 📍';
         }
       } 
       renderCurrentList();
