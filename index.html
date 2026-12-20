@@ -669,6 +669,12 @@
     /* 한 페이지 2장: 각 카드가 페이지 절반만 차지 (3번째 카드는 다음 페이지 절반) */
     .zmap-per-2 .zmap-card { flex: 0 0 calc((100% - 3mm) / 2); }
     .zmap-per-1 .zmap-card { flex: 1 1 0; }
+    /* 한 페이지 4장: 2x2 배치, 남은 카드는 칸 크기만 차지 */
+    .zmap-page.zmap-per-4 {
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    }
+    .zmap-per-4 .zmap-card { min-width: 0; }
+    .zmap-per-4 .zmap-card-title { font-size: 12px; }
     .zmap-card-title {
       flex-shrink: 0; padding: 5px 10px; font-size: 14px; font-weight: 900;
       color: #0f172a; background: #f1f5f9; border-bottom: 1px solid #cbd5e1;
@@ -1320,8 +1326,8 @@
               <select id="mapPrintPerPage" style="padding:4px; border:1px solid #94a3b8; border-radius:4px; font-size:11px; font-weight:bold;">
                 <option value="2" selected>한 페이지 2장</option>
                 <option value="1">한 페이지 1장</option>
+                <option value="4">한 페이지 4장</option>
               </select>
-              <button type="button" class="btn-zprint" onclick="selectAllZonePrintPicks()">☑️ 전체 지정</button>
               <button type="button" id="btnPrintPickedZoneMaps" class="btn-zprint emerald" onclick="printZoneMaps('picked')">🖨️ 선택 카드 지도 인쇄</button>
               <button type="button" class="btn-zprint primary" onclick="printZoneMaps('all')">🖨️ 전체 카드 지도 인쇄</button>
               <span id="mapPrintStatus" style="font-size:11px; color:#475569;"></span>
@@ -3565,14 +3571,6 @@
     let zmapInstances = [];    // { map, bounds, center, level }
     let zmapRendering = false;
 
-    function selectAllZonePrintPicks() {
-      const allZoneNums = Object.keys(window.zoneToRegionMap || {});
-      if (allZoneNums.length === 0) { alert('출력할 구역 데이터가 없습니다.'); return; }
-      isZonePrintMultiPickMode = true;
-      allZoneNums.forEach(n => printPickedZoneSet.add(n));
-      renderAdminZoneSquares();
-      updateZonePrintToolbarUI();
-    }
 
     function zmapFullAddr(town, shortAddr) {
       const pure = getPureRoadAddress(shortAddr);
@@ -3675,7 +3673,7 @@
       } else if (selectedStatsZoneNum) {
         nums = [selectedStatsZoneNum];
       } else {
-        alert('먼저 번호를 클릭하거나 다중선택으로 카드를 골라 주세요. 전체 지정 버튼으로 모두 고를 수도 있습니다.');
+        alert('먼저 번호를 클릭하거나 다중선택으로 카드를 골라 주세요.');
         return;
       }
       if (nums.length === 0) { alert('출력할 구역 데이터가 없습니다.'); return; }
