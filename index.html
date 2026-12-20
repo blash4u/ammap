@@ -651,13 +651,14 @@
     .zmap-toolbar {
       position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
       align-items: center; background: #ffffff; border: 1px solid #94a3b8; border-radius: 8px;
-      padding: 8px 10px; margin: 0 auto 10px; max-width: 190mm;
+      padding: 8px 10px; margin: 0 auto 10px; max-width: min(287mm, 96vw);
       font-size: 12px; font-weight: bold; color: #1e293b;
     }
     .zmap-page {
-      height: 286mm;
-      background: #ffffff; margin: 0 auto 10px; max-width: 190mm;
-      display: flex; flex-direction: column; gap: 4mm; padding: 2mm;
+      width: min(287mm, 96vw);
+      aspect-ratio: 287 / 200;
+      background: #ffffff; margin: 0 auto 10px;
+      display: flex; flex-direction: column; gap: 3mm; padding: 2mm;
       box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,0.25);
     }
     .zmap-card {
@@ -670,7 +671,7 @@
       color: #0f172a; background: #f1f5f9; border-bottom: 1px solid #cbd5e1;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .zmap-map { flex: 1 1 0; min-height: 180px; position: relative; background: #e2e8f0; }
+    .zmap-map { flex: 1 1 0; min-height: 0; position: relative; background: #e2e8f0; }
     .zmap-empty {
       height: 100%; display: flex; align-items: center; justify-content: center;
       color: #64748b; font-size: 13px; font-weight: bold;
@@ -845,16 +846,18 @@
       }
 
 
-      /* ★ 카드 지도 인쇄: A4 한 페이지에 1장 또는 2장 */
+      /* ★ 카드 지도 인쇄: A4 가로 한 페이지에 1장 또는 2장 */
+      @page zmap-landscape { size: A4 landscape; margin: 5mm; }
       body.printing-zone-maps { padding: 0 !important; }
       body.printing-zone-maps #adminZoneStatsPrintSheet { display: none !important; }
       body.printing-zone-maps #zoneMapPrintSheet {
         display: block !important; position: static !important; overflow: visible !important;
         background: #ffffff !important; padding: 0 !important;
+        page: zmap-landscape;
       }
       body.printing-zone-maps .zmap-toolbar { display: none !important; }
       body.printing-zone-maps .zmap-page {
-        width: 190mm; max-width: none; height: 286mm; margin: 0;
+        width: 287mm; max-width: none; height: 200mm; aspect-ratio: auto; margin: 0;
         box-shadow: none; page-break-after: always; break-after: page;
         -webkit-print-color-adjust: exact; print-color-adjust: exact;
       }
@@ -3573,14 +3576,22 @@
       return out;
     }
 
-    function zmapWaitIdle(zmap, timeoutMs) {
+    function zmapWaitIdle(zmap, timeoutMs, container) {
       return new Promise(resolve => {
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
+        const checkTiles = () => {
+          if (done) return;
+          const imgs = container ? container.querySelectorAll('img') : [];
+          const loaded = imgs.length > 0 && Array.from(imgs).every(img => img.complete && img.naturalWidth > 0);
+          if (loaded) setTimeout(finish, 300);
+          else setTimeout(checkTiles, 250);
+        };
         try {
-          kakao.maps.event.addListener(zmap, 'idle', finish);
+          kakao.maps.event.addListener(zmap, 'idle', checkTiles);
         } catch (e) {}
-        setTimeout(finish, timeoutMs || 4000);
+        checkTiles();
+        setTimeout(finish, timeoutMs || 8000);
       });
     }
 
@@ -3665,6 +3676,8 @@
           container.innerHTML = '<div class="zmap-empty">좌표를 찾지 못해 지도를 표시할 수 없습니다</div>';
           continue;
         }
+        container.scrollIntoView({ block: 'center' });
+        await new Promise(r => setTimeout(r, 120));
         const zmap = new kakao.maps.Map(container, {
           center: pts[0], level: 5, draggable: false, scrollwheel: false,
           disableDoubleClickZoom: true
@@ -3699,10 +3712,10 @@
         });
         if (bounds) zmap.setBounds(bounds, 10);
         else { zmap.setCenter(pts[0]); zmap.setLevel(4); }
-        zmapInstances.push({ map: zmap, bounds, center: pts[0] });
+        zmapInstances.push({ map: zmap, bounds, center: pts[0], container });
         const rs = document.getElementById('zmapRenderStatus');
         if (rs) rs.innerText = `지도 불러오는 중... (${bi + 1}/${batch.length})`;
-        await zmapWaitIdle(zmap, 2500);
+        await zmapWaitIdle(zmap, 8000, container);
       }
 
       const rs = document.getElementById('zmapRenderStatus');
@@ -3723,24 +3736,29 @@
       renderZoneMapBatch();
     }
 
-    function doPrintZoneMaps() {
-      // 인쇄 크기에 맞춰 각 지도를 다시 맞춘 뒤 인쇄
-      zmapInstances.forEach(inst => {
-        try {
-          inst.map.relayout();
-          if (inst.bounds) inst.map.setBounds(inst.bounds, 10);
-          else inst.map.setCenter(inst.center);
-        } catch (e) {}
-      });
+    async function doPrintZoneMaps() {
       document.body.classList.add('printing-admin-stats');
       document.body.classList.add('printing-zone-maps');
       const cleanup = () => {
         document.body.classList.remove('printing-admin-stats');
         document.body.classList.remove('printing-zone-maps');
         window.removeEventListener('afterprint', cleanup);
+        zmapInstances.forEach(inst => {
+          try { inst.map.relayout(); if (inst.bounds) inst.map.setBounds(inst.bounds, 10); } catch (e) {}
+        });
       };
       window.addEventListener('afterprint', cleanup);
-      setTimeout(() => window.print(), 900);
+      // 인쇄 레이아웃(가로)이 적용된 뒤 지도 크기를 다시 맞추고 타일 로딩까지 기다립니다.
+      await new Promise(r => setTimeout(r, 150));
+      for (const inst of zmapInstances) {
+        try {
+          inst.map.relayout();
+          if (inst.bounds) inst.map.setBounds(inst.bounds, 10);
+          else inst.map.setCenter(inst.center);
+        } catch (e) {}
+        await zmapWaitIdle(inst.map, 6000, inst.container);
+      }
+      window.print();
     }
 
     function closeZoneMapPrint() {
