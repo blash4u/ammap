@@ -686,6 +686,14 @@
       color: #64748b; font-size: 13px; font-weight: bold;
     }
     .zmap-pin { transform: translate(-50%, -50%); pointer-events: none; }
+    /* 인쇄 직전: 화면에서도 인쇄와 똑같은 크기(200x287mm)로 바꿔 지도를 다시 맞춥니다.
+       미리보기 크기(휴대폰은 96vw)로 맞춘 지도를 인쇄 CSS가 키우면 타일이 빈 영역으로 남습니다. */
+    #zoneMapPrintSheet.zmap-print-layout { padding: 0; background: #ffffff; }
+    #zoneMapPrintSheet.zmap-print-layout .zmap-toolbar { display: none; }
+    #zoneMapPrintSheet.zmap-print-layout .zmap-page {
+      width: 200mm; height: 287mm; aspect-ratio: auto; margin: 0 auto; box-shadow: none;
+    }
+    #zoneMapPrintSheet.zmap-print-layout .zmap-card-title { font-size: 13pt; }
     #printZoneAddressSheet, #adminZoneStatsPrintSheet { display: none !important; }
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
@@ -3778,7 +3786,7 @@
           pin.appendChild(badge);
           new kakao.maps.CustomOverlay({ position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, map: zmap });
         });
-        if (bounds) zmap.setBounds(bounds, 10);
+        if (bounds) zmap.setBounds(bounds, 28);
         else { zmap.setCenter(centerPos); zmap.setLevel(pts.length ? 4 : 7); }
         zmapInstances.push({ map: zmap, bounds, center: centerPos, container });
         const rs = document.getElementById('zmapRenderStatus');
@@ -3790,6 +3798,16 @@
         }
       }
 
+      // 스크롤·레이아웃 변화로 어긋난 지도를 미리보기 크기에 한 번 더 맞춥니다.
+      sheet.scrollTop = 0;
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const inst of zmapInstances) {
+        try {
+          inst.map.relayout();
+          if (inst.bounds) inst.map.setBounds(inst.bounds, 28);
+          else inst.map.setCenter(inst.center);
+        } catch (e) {}
+      }
       const rs = document.getElementById('zmapRenderStatus');
       if (rs) rs.innerText = hasNext
         ? '인쇄한 뒤 다음 묶음 버튼으로 이어서 인쇄하세요.'
@@ -3809,23 +3827,30 @@
     }
 
     async function doPrintZoneMaps() {
+      const sheet = document.getElementById('zoneMapPrintSheet');
       document.body.classList.add('printing-admin-stats');
       document.body.classList.add('printing-zone-maps');
+      // @media print는 화면에 적용되지 않으므로, 인쇄와 같은 크기의 레이아웃을
+      // 화면에 먼저 적용한 뒤 지도를 다시 맞춰야 타일이 칸을 꽉 채웁니다.
+      if (sheet) sheet.classList.add('zmap-print-layout');
       const cleanup = () => {
         document.body.classList.remove('printing-admin-stats');
         document.body.classList.remove('printing-zone-maps');
+        if (sheet) sheet.classList.remove('zmap-print-layout');
         window.removeEventListener('afterprint', cleanup);
-        zmapInstances.forEach(inst => {
-          try { inst.map.relayout(); if (inst.bounds) inst.map.setBounds(inst.bounds, 10); } catch (e) {}
+        requestAnimationFrame(() => {
+          zmapInstances.forEach(inst => {
+            try { inst.map.relayout(); if (inst.bounds) inst.map.setBounds(inst.bounds, 28); } catch (e) {}
+          });
         });
       };
       window.addEventListener('afterprint', cleanup);
-      // 인쇄 레이아웃(A4 세로)이 적용된 뒤 지도 크기를 다시 맞추고 타일 로딩까지 기다립니다.
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await new Promise(r => setTimeout(r, 200));
       for (const inst of zmapInstances) {
         try {
           inst.map.relayout();
-          if (inst.bounds) inst.map.setBounds(inst.bounds, 10);
+          if (inst.bounds) inst.map.setBounds(inst.bounds, 28);
           else inst.map.setCenter(inst.center);
         } catch (e) {}
         await zmapWaitIdle(inst.map, 6000, inst.container);
