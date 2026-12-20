@@ -137,7 +137,7 @@
     .zone-square-title { font-size: 12px; font-weight: bold; color: #334155; }
     .zone-region-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .zone-tab-btn { padding: 3px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; font-size: 11px; font-weight: bold; color: #475569; cursor: pointer; }
-    .zone-tab-btn.active { background: #4a6da7; color: #fff; border-color: #4a6da7; }
+    .zone-tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .zone-square-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; max-height: 240px; overflow-y: auto; padding: 2px; }
     .zone-square {
       aspect-ratio: 1 / 1;
@@ -158,10 +158,10 @@
     .zone-square.completed { background: #dbeafe; border-color: #3b82f6; color: #1e40af; }
     .zone-square.selected { outline: 2px solid #ef4444; outline-offset: 1px; box-shadow: 0 2px 6px rgba(239, 68, 68, 0.25); }
     .zone-square.print-picked {
-      background: #fef3c7 !important;
-      border: 2px solid #d97706 !important;
-      color: #92400e !important;
-      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.3);
+      background: #2563eb !important;
+      border: 2px solid #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
       position: relative;
     }
     .zone-square.print-picked::after {
@@ -171,7 +171,7 @@
       right: 3px;
       font-size: 9px;
       font-weight: 900;
-      color: #b45309;
+      color: #ffffff;
     }
     .zone-print-toolbar {
       margin-top: 10px;
@@ -203,9 +203,9 @@
     .btn-zprint:active { transform: scale(0.96); }
     .btn-zprint:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-zprint.primary { background: #2563eb; color: #ffffff; border-color: #2563eb; }
-    .btn-zprint.emerald { background: #059669; color: #ffffff; border-color: #059669; }
-    .btn-zprint.amber { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
-    .btn-zprint.amber.active { background: #d97706; color: #ffffff; border-color: #b45309; }
+    .btn-zprint.emerald { background: #2563eb; color: #ffffff; border-color: #2563eb; }
+    .btn-zprint.amber { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+    .btn-zprint.amber.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
     .zone-square-detail {
       margin-top: 10px;
       padding: 12px;
@@ -222,10 +222,10 @@
     .search-wrap input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; outline: none; }
     .consonant-filter { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
     .consonant-btn { padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px; background: white; font-size: 12px; cursor: pointer; color: #475569; }
-    .consonant-btn.active { background: #4a6da7; color: white; border-color: #4a6da7; font-weight: bold; }
+    .consonant-btn.active { background: #2563eb; color: white; border-color: #2563eb; font-weight: bold; }
     .pagination { display: flex; justify-content: center; gap: 5px; margin-top: 15px; flex-wrap: wrap; }
     .page-btn { padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 4px; background: white; cursor: pointer; font-size: 12px; color: #475569; }
-    .page-btn.active { background: #10b981; color: white; border-color: #10b981; font-weight: bold; }
+    .page-btn.active { background: #2563eb; color: white; border-color: #2563eb; font-weight: bold; }
 
     .admin-list { list-style: none; font-size: 13px; color: #334155; }
     .admin-list li { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
@@ -234,7 +234,7 @@
     
     .add-pub-wrap { display: flex; gap: 8px; margin-bottom: 10px; }
     .add-pub-wrap input { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; }
-    .add-pub-wrap button { background: #10b981; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .add-pub-wrap button { background: #2563eb; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
     .comp-history-item { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; background: #f8fafc; border-radius: 4px; padding: 6px 8px; width: 100%; }
 
     /* 전도인 목록 체크박스 스타일 */
@@ -468,9 +468,9 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #ffffff;
-      border: 1px solid #f59e0b;
-      color: #92400e;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      color: #334155;
       padding: 5px 8px;
       border-radius: 6px;
       font-size: 11px;
@@ -491,7 +491,7 @@
       flex-shrink: 0;
     }
     .btn-unhide-zone {
-      background: #10b981;
+      background: #2563eb;
       color: #ffffff;
       border: none;
       padding: 2px 6px;
@@ -501,9 +501,9 @@
       cursor: pointer;
     }
     .btn-hidden-bulk-all {
-      background: #ffffff;
-      color: #92400e;
-      border: 1px solid #f59e0b;
+      background: #e2e8f0;
+      color: #334155;
+      border: 1px solid #cbd5e1;
       padding: 3px 8px;
       border-radius: 4px;
       font-size: 11px;
@@ -1335,7 +1335,7 @@
             <div class="zone-print-row" style="padding-top:4px; border-top:1px dashed #cbd5e1;">
               <span style="font-size:11px; font-weight:bold; color:#0f172a;">봉사 연도:</span>
               <input type="text" id="s13ServiceYearInput" value="2025~26" style="width:68px; padding:3px 5px; border:1px solid #94a3b8; border-radius:4px; font-size:11px; font-weight:bold; text-align:center;">
-              <button type="button" class="btn-zprint primary" style="background:#0f172a; border-color:#0f172a;" onclick="printS13TerritoryRecord('ALL')">📋 S-13-KO 구역 배정 기록 출력 (전체)</button>
+              <button type="button" class="btn-zprint primary" onclick="printS13TerritoryRecord('ALL')">📋 S-13-KO 구역 배정 기록 출력 (전체)</button>
               <button type="button" class="btn-zprint amber" onclick="printS13TerritoryRecord('PICKED')">📋 선택 번호 S-13 출력</button>
             </div>
           </div>
@@ -1347,7 +1347,7 @@
         <h2>🗺️ 구역 카드 관리 (추가 / 수정 / 삭제)</h2>
         <div class="search-wrap">
           <input type="text" id="adminSearchZoneInput" placeholder="수정할 구역 검색 (번호 또는 도로명 예: 001 또는 국사봉길)" onkeyup="if(event.key==='Enter') searchZoneForAdmin()">
-          <button onclick="searchZoneForAdmin()" style="background:#4a6da7; color:white; border:none; padding:8px 12px; border-radius:4px; font-weight:bold; cursor:pointer; margin-left:5px;">검색</button>
+          <button onclick="searchZoneForAdmin()" style="background:#2563eb; color:white; border:none; padding:8px 12px; border-radius:4px; font-weight:bold; cursor:pointer; margin-left:5px;">검색</button>
         </div>
         <div id="adminZoneSearchResult" style="font-size:12px; color:#64748b; margin-bottom:12px;"></div>
 
@@ -1381,10 +1381,10 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <button onclick="clearAdminZoneForm()" style="background:#e2e8f0; color:#475569; border:none; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">초기화</button>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <button id="btnAdminHideZone" onclick="toggleHideCurrentAdminZone()" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; display:none;">🙈 카드 숨기기</button>
-              <button id="btnAdminCopyZone" onclick="duplicateCurrentAdminZone()" style="background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; display:none;">📋 카드 복사</button>
+              <button id="btnAdminHideZone" onclick="toggleHideCurrentAdminZone()" style="background:#e2e8f0; color:#334155; border:1px solid #cbd5e1; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; display:none;">🙈 카드 숨기기</button>
+              <button id="btnAdminCopyZone" onclick="duplicateCurrentAdminZone()" style="background:#e2e8f0; color:#334155; border:1px solid #cbd5e1; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; display:none;">📋 카드 복사</button>
               <button id="btnAdminDeleteZone" onclick="deleteCurrentAdminZone()" style="background:#fee2e2; color:#b91c1c; border:none; padding:8px 10px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer; display:none;">구역 삭제</button>
-              <button onclick="saveAdminZone()" style="background:#10b981; color:white; border:none; padding:8px 14px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">저장 및 반영</button>
+              <button onclick="saveAdminZone()" style="background:#2563eb; color:white; border:none; padding:8px 14px; border-radius:4px; font-size:12px; font-weight:bold; cursor:pointer;">저장 및 반영</button>
             </div>
           </div>
         </div>
@@ -1404,11 +1404,11 @@
         <div style="margin-top:8px; padding:10px; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px;">
           <div style="font-size:12px; font-weight:bold; color:#1e293b; margin-bottom:6px;">💾 현재 전체 구역 데이터 3개 파일(비공개 백업용, GitHub 업로드 금지) 다운로드</div>
           <div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button onclick="downloadOptimizedRegionJS('안면읍', 'data_anmyeon.js')" style="flex:1; background:#334155; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_anmyeon.js</button>
-            <button onclick="downloadOptimizedRegionJS('남면', 'data_nam.js')" style="flex:1; background:#334155; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_nam.js</button>
-            <button onclick="downloadOptimizedRegionJS('고남면_오천면', 'data_gonam_wonsan.js')" style="flex:1; background:#334155; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_gonam_wonsan.js</button>
+            <button onclick="downloadOptimizedRegionJS('안면읍', 'data_anmyeon.js')" style="flex:1; background:#64748b; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_anmyeon.js</button>
+            <button onclick="downloadOptimizedRegionJS('남면', 'data_nam.js')" style="flex:1; background:#64748b; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_nam.js</button>
+            <button onclick="downloadOptimizedRegionJS('고남면_오천면', 'data_gonam_wonsan.js')" style="flex:1; background:#64748b; color:#fff; border:none; padding:9px 6px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer;">⬇ data_gonam_wonsan.js</button>
           </div>
-          <button onclick="downloadAllThreeRegionFiles()" style="width:100%; background:#0f172a; color:#fff; border:none; padding:8px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer; margin-top:5px;">📦 3개 파일 한 번에 모두 다운로드</button>
+          <button onclick="downloadAllThreeRegionFiles()" style="width:100%; background:#2563eb; color:#fff; border:none; padding:8px; border-radius:5px; font-size:11px; font-weight:bold; cursor:pointer; margin-top:5px;">📦 3개 파일 한 번에 모두 다운로드</button>
         </div>
 
       </div>
@@ -1425,13 +1425,13 @@
             <label style="display:flex; align-items:center; gap:3px; font-size:11px; color:#475569; font-weight:bold;">완료<input type="date" id="manualCompDate" style="padding:5px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px; outline:none; background:#fff;"></label>
           </div>
           <div style="display:flex; gap:6px;">
-            <button onclick="addManualCompletion()" style="flex:1; background:#10b981; color:#ffffff; border:none; padding:8px; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">+ 완료 기록 추가</button>
-            <button onclick="removeManualCompletion()" style="flex:1; background:#ef4444; color:#ffffff; border:none; padding:8px; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">- 완료 기록 삭제</button>
+            <button onclick="addManualCompletion()" style="flex:1; background:#2563eb; color:#ffffff; border:none; padding:8px; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">+ 완료 기록 추가</button>
+            <button onclick="removeManualCompletion()" style="flex:1; background:#dc2626; color:#ffffff; border:none; padding:8px; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">- 완료 기록 삭제</button>
           </div>
         </div>
         <div class="search-wrap" style="display:flex; gap:5px;">
           <input type="text" id="searchComp" placeholder="구역번호 검색 (예: 1-5 또는 1,2,10)" style="flex:1;" onkeydown="if(event.key==='Enter') resetCompPageAndRender()">
-          <button onclick="resetCompPageAndRender()" style="background:#4a6da7; color:white; border:none; padding:8px 14px; border-radius:4px; font-weight:bold; cursor:pointer;">검색</button>
+          <button onclick="resetCompPageAndRender()" style="background:#2563eb; color:white; border:none; padding:8px 14px; border-radius:4px; font-weight:bold; cursor:pointer;">검색</button>
         </div>
         <ul class="admin-list" id="adminCompList"></ul>
         <div class="pagination" id="compPagination"></div>
