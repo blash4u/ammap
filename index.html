@@ -641,12 +641,47 @@
     }
     .btn-close-fs:active { transform: scale(0.95); }
 
+
+    /* ★ 카드 지도 인쇄 미리보기/인쇄 */
+    #zoneMapPrintSheet { display: none; }
+    #zoneMapPrintSheet.open {
+      display: block; position: fixed; inset: 0; z-index: 20000;
+      background: #e2e8f0; overflow-y: auto; padding: 10px;
+    }
+    .zmap-toolbar {
+      position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
+      align-items: center; background: #ffffff; border: 1px solid #94a3b8; border-radius: 8px;
+      padding: 8px 10px; margin: 0 auto 10px; max-width: 190mm;
+      font-size: 12px; font-weight: bold; color: #1e293b;
+    }
+    .zmap-page {
+      height: 286mm;
+      background: #ffffff; margin: 0 auto 10px; max-width: 190mm;
+      display: flex; flex-direction: column; gap: 4mm; padding: 2mm;
+      box-sizing: border-box; box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+    .zmap-card {
+      flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+      border: 1.5px solid #94a3b8; border-radius: 6px; overflow: hidden;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .zmap-card-title {
+      flex-shrink: 0; padding: 5px 10px; font-size: 14px; font-weight: 900;
+      color: #0f172a; background: #f1f5f9; border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .zmap-map { flex: 1 1 0; min-height: 180px; position: relative; background: #e2e8f0; }
+    .zmap-empty {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      color: #64748b; font-size: 13px; font-weight: bold;
+    }
+    .zmap-pin { transform: translate(-50%, -50%); pointer-events: none; }
     #printZoneAddressSheet, #adminZoneStatsPrintSheet { display: none !important; }
     @media print {
       @page { size: A4 portrait; margin: 5mm; }
       body:not(.printing-admin-stats) {
         width: 200mm !important;
-        height: 141mm !important;
+        height: 287mm !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
@@ -666,7 +701,7 @@
       body:not(.printing-admin-stats) #main-app {
         display: block !important;
         width: 200mm !important;
-        height: 141mm !important;
+        height: 287mm !important;
         overflow: hidden !important;
       }
       body:not(.printing-admin-stats) #map-wrapper,
@@ -808,6 +843,26 @@
         color: #1e293b;
         line-height: 1.45;
       }
+
+
+      /* ★ 카드 지도 인쇄: A4 한 페이지에 1장 또는 2장 */
+      body.printing-zone-maps { padding: 0 !important; }
+      body.printing-zone-maps #adminZoneStatsPrintSheet { display: none !important; }
+      body.printing-zone-maps #zoneMapPrintSheet {
+        display: block !important; position: static !important; overflow: visible !important;
+        background: #ffffff !important; padding: 0 !important;
+      }
+      body.printing-zone-maps .zmap-toolbar { display: none !important; }
+      body.printing-zone-maps .zmap-page {
+        width: 190mm; max-width: none; height: 286mm; margin: 0;
+        box-shadow: none; page-break-after: always; break-after: page;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      body.printing-zone-maps .zmap-page:last-child {
+        page-break-after: auto; break-after: auto;
+      }
+      body.printing-zone-maps .zmap-map { min-height: 0; }
+      body.printing-zone-maps .zmap-card-title { font-size: 13pt; }
 
       /* ★ S-13-KO 1/22 구역 배정 기록 양식 전용 인쇄 스타일 */
       .s13-page {
@@ -1164,6 +1219,7 @@
 <body>
   <!-- 관리자 전체 구역 카드 현황 전용 인쇄 시트 -->
   <div id="adminZoneStatsPrintSheet"></div>
+  <div id="zoneMapPrintSheet"></div>
 
   <!-- 메모 팝업 모달 -->
   <div id="memo-modal" class="modal-overlay">
@@ -1252,6 +1308,17 @@
               <button type="button" class="btn-zprint" onclick="printAdminZoneStats('남면')">🖨️ 남면</button>
               <button type="button" class="btn-zprint" onclick="printAdminZoneStats('고남면')">🖨️ 고남면</button>
               <button type="button" class="btn-zprint" onclick="printAdminZoneStats('오천면')">🖨️ 원산도</button>
+            </div>
+            <div class="zone-print-row" style="padding-top:4px; border-top:1px dashed #cbd5e1;">
+              <span style="font-size:11px; font-weight:bold; color:#0f172a;">🗺️ 카드 지도 인쇄</span>
+              <select id="mapPrintPerPage" style="padding:4px; border:1px solid #94a3b8; border-radius:4px; font-size:11px; font-weight:bold;">
+                <option value="2" selected>한 페이지 2장</option>
+                <option value="1">한 페이지 1장</option>
+              </select>
+              <button type="button" class="btn-zprint" onclick="selectAllZonePrintPicks()">☑️ 전체 지정</button>
+              <button type="button" id="btnPrintPickedZoneMaps" class="btn-zprint emerald" onclick="printZoneMaps('picked')">🖨️ 선택 카드 지도 인쇄</button>
+              <button type="button" class="btn-zprint primary" onclick="printZoneMaps('all')">🖨️ 전체 카드 지도 인쇄</button>
+              <span id="mapPrintStatus" style="font-size:11px; color:#475569;"></span>
             </div>
             <div class="zone-print-row" style="padding-top:4px; border-top:1px dashed #cbd5e1;">
               <span style="font-size:11px; font-weight:bold; color:#0f172a;">봉사 연도:</span>
@@ -2236,7 +2303,7 @@
       const wrapper = document.getElementById('map-wrapper');
       if (!wrapper || !map) { window.print(); return; }
 
-      // 기기 화면 크기와 상관없이 A4 절반(A5 가로 200x141mm) 크기로 고정 출력합니다.
+      // 기기 화면 크기와 상관없이 A4 전체(200x287mm) 크기로 고정 출력합니다.
       // 현재 보이는 중심과 배율을 그대로 유지한 채 인쇄하고, 인쇄 후에도 원래대로 돌립니다.
       const savedCenter = map.getCenter();
       const savedLevel = map.getLevel();
@@ -2245,10 +2312,10 @@
       wrapper.style.setProperty('left', '0', 'important');
       wrapper.style.setProperty('top', '0', 'important');
       wrapper.style.setProperty('width', '1000px', 'important');
-      wrapper.style.setProperty('height', '707px', 'important');
+      wrapper.style.setProperty('height', '1435px', 'important');
       wrapper.style.setProperty('z-index', '9999', 'important');
       wrapper.style.setProperty('--print-src-w', '1000px');
-      wrapper.style.setProperty('--print-src-h', '707px');
+      wrapper.style.setProperty('--print-src-h', '1435px');
       wrapper.style.setProperty('--print-scale', '0.756');
 
       const restore = () => {
@@ -3193,6 +3260,12 @@
         modeBtn.innerText = isZonePrintMultiPickMode ? '☑️ 다중선택 중 (종료)' : '☑️ 원하는 번호 다중선택';
       }
 
+      const mapPickedBtn = document.getElementById('btnPrintPickedZoneMaps');
+      if (mapPickedBtn) {
+        const cnt = printPickedZoneSet.size > 0 ? printPickedZoneSet.size : (selectedStatsZoneNum ? 1 : 0);
+        mapPickedBtn.innerText = cnt > 0 ? `🖨️ 선택 카드 지도 인쇄 (${cnt}장)` : '🖨️ 선택 카드 지도 인쇄';
+      }
+
       if (pickedBtn && clearBtn) {
         if (isZonePrintMultiPickMode || printPickedZoneSet.size > 0) {
           pickedBtn.style.display = 'inline-block';
@@ -3435,6 +3508,248 @@
       setTimeout(() => {
         window.print();
       }, 80);
+    }
+
+
+    // ===== 카드 지도 인쇄 (선택/전체, 한 페이지 1장·2장) =====
+    // 지도 인스턴스가 한 번에 너무 많아지지 않도록 20장씩 묶어 순차 렌더링합니다.
+    const ZMAP_BATCH_SIZE = 20;
+    let zmapQueue = null;      // { nums, index, perPage }
+    let zmapInstances = [];    // { map, bounds, center, level }
+    let zmapRendering = false;
+
+    function selectAllZonePrintPicks() {
+      const allZoneNums = Object.keys(window.zoneToRegionMap || {});
+      if (allZoneNums.length === 0) { alert('출력할 구역 데이터가 없습니다.'); return; }
+      isZonePrintMultiPickMode = true;
+      allZoneNums.forEach(n => printPickedZoneSet.add(n));
+      renderAdminZoneSquares();
+      updateZonePrintToolbarUI();
+    }
+
+    function zmapFullAddr(town, shortAddr) {
+      const pure = getPureRoadAddress(shortAddr);
+      if (pure.startsWith("충청남도")) return pure;
+      const baseCity = (town === "오천면") ? "보령시" : "태안군";
+      return `충청남도 ${baseCity} ${town} ${pure}`;
+    }
+
+    function zmapResolveCoord(town, shortAddr) {
+      return new Promise(resolve => {
+        const fullAddr = zmapFullAddr(town, shortAddr);
+        const safePinKey = fullAddr.replace(/[.#$[\]\/]/g, '_');
+        if (addrCoordCache[fullAddr]) return resolve(addrCoordCache[fullAddr].coords);
+        if (globalPinCoords[safePinKey]) {
+          const pt = globalPinCoords[safePinKey];
+          const coords = new kakao.maps.LatLng(pt.lat, pt.lng);
+          addrCoordCache[fullAddr] = { coords, type: 'ROAD' };
+          return resolve(coords);
+        }
+        const stored = getStoredCoord(fullAddr);
+        if (stored) {
+          const coords = new kakao.maps.LatLng(stored[0], stored[1]);
+          addrCoordCache[fullAddr] = { coords, type: 'ROAD' };
+          return resolve(coords);
+        }
+        if (!geocoder) return resolve(null);
+        searchAddressWithFallback(fullAddr, result => {
+          if (!result) return resolve(null);
+          const coords = new kakao.maps.LatLng(result.y, result.x);
+          addrCoordCache[fullAddr] = { coords, type: result.address_type };
+          storeCoord(fullAddr, result.y, result.x);
+          resolve(coords);
+        });
+      });
+    }
+
+    async function zmapResolveZoneCoords(found, zone) {
+      const addrs = (zone && zone.addrs) ? zone.addrs : [];
+      const out = new Array(addrs.length).fill(null);
+      for (let i = 0; i < addrs.length; i += 5) {
+        const chunk = addrs.slice(i, i + 5);
+        const res = await Promise.all(chunk.map(a => zmapResolveCoord(found.town, a)));
+        res.forEach((c, j) => { out[i + j] = c; });
+      }
+      return out;
+    }
+
+    function zmapWaitIdle(zmap, timeoutMs) {
+      return new Promise(resolve => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        try {
+          kakao.maps.event.addListener(zmap, 'idle', finish);
+        } catch (e) {}
+        setTimeout(finish, timeoutMs || 4000);
+      });
+    }
+
+    async function printZoneMaps(mode) {
+      if (zmapRendering) return;
+      if (!window.kakao || !kakao.maps) { alert('지도 SDK가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'); return; }
+      let nums;
+      if (mode === 'all') {
+        nums = Object.keys(window.zoneToRegionMap || {}).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      } else if (printPickedZoneSet.size > 0) {
+        nums = Array.from(printPickedZoneSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+      } else if (selectedStatsZoneNum) {
+        nums = [selectedStatsZoneNum];
+      } else {
+        alert('먼저 번호를 클릭하거나 다중선택으로 카드를 골라 주세요. 전체 지정 버튼으로 모두 고를 수도 있습니다.');
+        return;
+      }
+      if (nums.length === 0) { alert('출력할 구역 데이터가 없습니다.'); return; }
+      const perPageSel = document.getElementById('mapPrintPerPage');
+      const perPage = perPageSel ? parseInt(perPageSel.value, 10) || 2 : 2;
+      zmapQueue = { nums, index: 0, perPage };
+      await renderZoneMapBatch();
+    }
+
+    async function renderZoneMapBatch() {
+      if (!zmapQueue || zmapRendering) return;
+      zmapRendering = true;
+      const sheet = document.getElementById('zoneMapPrintSheet');
+      const statusEl = document.getElementById('mapPrintStatus');
+      const { nums, perPage } = zmapQueue;
+      const start = zmapQueue.index;
+      const batch = nums.slice(start, start + ZMAP_BATCH_SIZE);
+      const end = start + batch.length;
+      const hasNext = end < nums.length;
+
+      // 페이지 단위(1장/2장)로 묶은 미리보기 시트 구성
+      let pagesHtml = '';
+      for (let i = 0; i < batch.length; i += perPage) {
+        const pageNums = batch.slice(i, i + perPage);
+        const cardsHtml = pageNums.map(zNum => {
+          const found = searchZoneByNumber(zNum);
+          const zone = found ? (ZONE_DATABASE[found.town]?.[found.village]?.[found.zoneKey] || null) : null;
+          const addrCount = (zone && zone.addrs) ? zone.addrs.length : 0;
+          const title = zone && zone.newTopTitle
+            ? `${zone.newTopTitle} (${addrCount}가구)`
+            : `${parseInt(zNum, 10)}번 구역${zone && (zone.newSubTitle || zone.title) ? ' - ' + (zone.newSubTitle || zone.title) : ''}`;
+          return `<div class="zmap-card">
+              <div class="zmap-card-title">${escapeHtml(title)}</div>
+              <div class="zmap-map" id="zmap-${zNum}"></div>
+            </div>`;
+        }).join('');
+        pagesHtml += `<div class="zmap-page">${cardsHtml}</div>`;
+      }
+
+      sheet.innerHTML = `
+        <div class="zmap-toolbar">
+          <span>🗺️ 카드 지도 인쇄 미리보기 (${start + 1}~${end} / 전체 ${nums.length}장, 한 페이지 ${perPage}장)</span>
+          <span id="zmapRenderStatus">지도 불러오는 중...</span>
+          <button type="button" class="btn-zprint primary" id="btnZmapDoPrint" onclick="doPrintZoneMaps()" disabled>🖨️ 인쇄하기</button>
+          ${hasNext ? `<button type="button" class="btn-zprint emerald" id="btnZmapNextBatch" onclick="nextZoneMapBatch()" disabled>다음 묶음 (${end + 1}~${Math.min(end + ZMAP_BATCH_SIZE, nums.length)}장)</button>` : ''}
+          <button type="button" class="btn-zprint" onclick="closeZoneMapPrint()">닫기 ✕</button>
+        </div>
+        ${pagesHtml}`;
+      sheet.classList.add('open');
+      sheet.scrollTop = 0;
+      zmapInstances = [];
+      if (statusEl) statusEl.innerText = `${start + 1}~${end} / 전체 ${nums.length}장 준비 중`;
+
+      // 카드마다 지도를 하나씩 순차 생성 (핀·외곽선 표시, 주소 목록은 인쇄하지 않음)
+      for (let bi = 0; bi < batch.length; bi++) {
+        const zNum = batch[bi];
+        const container = document.getElementById('zmap-' + zNum);
+        const found = searchZoneByNumber(zNum);
+        const zone = found ? (ZONE_DATABASE[found.town]?.[found.village]?.[found.zoneKey] || null) : null;
+        if (!container || !found || !zone) {
+          if (container) container.innerHTML = '<div class="zmap-empty">구역 데이터를 찾지 못했습니다</div>';
+          continue;
+        }
+        const coordsList = await zmapResolveZoneCoords(found, zone);
+        const pts = coordsList.filter(Boolean);
+        if (pts.length === 0) {
+          container.innerHTML = '<div class="zmap-empty">좌표를 찾지 못해 지도를 표시할 수 없습니다</div>';
+          continue;
+        }
+        const zmap = new kakao.maps.Map(container, {
+          center: pts[0], level: 5, draggable: false, scrollwheel: false,
+          disableDoubleClickZoom: true
+        });
+        let bounds = null;
+        if (pts.length >= 3) {
+          const hull = expandPolygonHull(calculateConvexHull(pts), 60);
+          new kakao.maps.Polygon({
+            map: zmap, path: hull, strokeWeight: 2.5, strokeColor: '#f43f5e',
+            strokeOpacity: 0.85, strokeStyle: 'solid',
+            fillColor: '#f43f5e', fillOpacity: 0.05, clickable: false
+          });
+          bounds = new kakao.maps.LatLngBounds();
+          hull.forEach(pt => bounds.extend(pt));
+        } else if (pts.length === 2) {
+          bounds = new kakao.maps.LatLngBounds();
+          pts.forEach(pt => bounds.extend(pt));
+        }
+        coordsList.forEach((pos, idx) => {
+          if (!pos) return;
+          const fullAddr = zmapFullAddr(found.town, zone.addrs[idx]);
+          const isDone = isAddressDone(fullAddr.replace(/[.#$[\]\/]/g, '_'));
+          const pin = document.createElement('div');
+          pin.className = 'zmap-pin';
+          const badge = document.createElement('span');
+          badge.className = 'badge-num';
+          badge.innerText = String(idx + 1);
+          if (idx === 0) { badge.style.backgroundColor = '#ef4444'; badge.style.fontSize = '12px'; badge.style.minWidth = '21px'; badge.style.height = '21px'; }
+          else if (isDone) { badge.style.backgroundColor = '#10b981'; }
+          pin.appendChild(badge);
+          new kakao.maps.CustomOverlay({ position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, map: zmap });
+        });
+        if (bounds) zmap.setBounds(bounds, 10);
+        else { zmap.setCenter(pts[0]); zmap.setLevel(4); }
+        zmapInstances.push({ map: zmap, bounds, center: pts[0] });
+        const rs = document.getElementById('zmapRenderStatus');
+        if (rs) rs.innerText = `지도 불러오는 중... (${bi + 1}/${batch.length})`;
+        await zmapWaitIdle(zmap, 2500);
+      }
+
+      const rs = document.getElementById('zmapRenderStatus');
+      if (rs) rs.innerText = hasNext
+        ? '인쇄한 뒤 다음 묶음 버튼으로 이어서 인쇄하세요.'
+        : '지도 준비 완료. 인쇄하기를 누르세요.';
+      const printBtn = document.getElementById('btnZmapDoPrint');
+      if (printBtn) printBtn.disabled = false;
+      const nextBtn = document.getElementById('btnZmapNextBatch');
+      if (nextBtn) nextBtn.disabled = false;
+      if (statusEl) statusEl.innerText = `${start + 1}~${end} / 전체 ${nums.length}장 준비 완료`;
+      zmapRendering = false;
+    }
+
+    function nextZoneMapBatch() {
+      if (!zmapQueue) return;
+      zmapQueue.index += ZMAP_BATCH_SIZE;
+      renderZoneMapBatch();
+    }
+
+    function doPrintZoneMaps() {
+      // 인쇄 크기에 맞춰 각 지도를 다시 맞춘 뒤 인쇄
+      zmapInstances.forEach(inst => {
+        try {
+          inst.map.relayout();
+          if (inst.bounds) inst.map.setBounds(inst.bounds, 10);
+          else inst.map.setCenter(inst.center);
+        } catch (e) {}
+      });
+      document.body.classList.add('printing-admin-stats');
+      document.body.classList.add('printing-zone-maps');
+      const cleanup = () => {
+        document.body.classList.remove('printing-admin-stats');
+        document.body.classList.remove('printing-zone-maps');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => window.print(), 900);
+    }
+
+    function closeZoneMapPrint() {
+      const sheet = document.getElementById('zoneMapPrintSheet');
+      if (sheet) { sheet.classList.remove('open'); sheet.innerHTML = ''; }
+      zmapInstances = [];
+      zmapQueue = null;
+      const statusEl = document.getElementById('mapPrintStatus');
+      if (statusEl) statusEl.innerText = '';
     }
 
     function printSingleSelectedZone() {
