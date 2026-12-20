@@ -1646,10 +1646,51 @@
 
     // 관리자 인증: 공용 세션이 있으면 별도 앱으로 검증만 하고 즉시 로그아웃해
     // 공용 세션을 건드리지 않습니다. 세션이 없으면 관리자 계정으로 직접 로그인합니다.
+    // 관리자 비밀번호 입력창: 입력값이 *로 보이도록 type="password" 사용
+    function askAdminPassword() {
+      return new Promise(resolve => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;';
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;border-radius:14px;padding:22px;width:100%;max-width:320px;box-shadow:0 18px 50px rgba(0,0,0,.35);';
+        const title = document.createElement('div');
+        title.textContent = '관리자 비밀번호를 입력하세요';
+        title.style.cssText = 'font-size:16px;font-weight:bold;color:#1e293b;margin-bottom:14px;';
+        const input = document.createElement('input');
+        input.type = 'password';
+        input.autocomplete = 'current-password';
+        input.style.cssText = 'width:100%;box-sizing:border-box;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;margin-bottom:14px;';
+        const btnRow = document.createElement('div');
+        btnRow.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.textContent = '취소';
+        cancelBtn.style.cssText = 'padding:10px 18px;border:1px solid #cbd5e1;border-radius:9px;background:#f1f5f9;color:#334155;font-weight:bold;cursor:pointer;';
+        const okBtn = document.createElement('button');
+        okBtn.textContent = '확인';
+        okBtn.style.cssText = 'padding:10px 18px;border:none;border-radius:9px;background:#1d4ed8;color:#fff;font-weight:bold;cursor:pointer;';
+        const done = value => { overlay.remove(); resolve(value); };
+        cancelBtn.onclick = () => done(null);
+        okBtn.onclick = () => done(input.value);
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') done(input.value);
+          if (e.key === 'Escape') done(null);
+        });
+        overlay.addEventListener('click', e => { if (e.target === overlay) done(null); });
+        btnRow.appendChild(cancelBtn);
+        btnRow.appendChild(okBtn);
+        box.appendChild(title);
+        box.appendChild(input);
+        box.appendChild(btnRow);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
     async function ensureAdminAuth() {
       const user = firebase.auth().currentUser;
       if (user && user.email === ADMIN_AUTH_EMAIL) { isAdminAuthenticated = true; return true; }
-      const password = prompt("관리자 비밀번호를 입력하세요:");
+      const password = await askAdminPassword();
       if (password === null) return false;
       try {
         if (user) {
@@ -3560,7 +3601,7 @@
         if (!geocoder) return resolve(null);
         let settled = false;
         const done = (v) => { if (!settled) { settled = true; resolve(v); } };
-        setTimeout(() => done(null), 4000);
+        setTimeout(() => done(null), 8000);
         try {
           searchAddressWithFallback(fullAddr, result => {
             if (!result) return done(null);
@@ -3603,9 +3644,29 @@
       });
     }
 
+
+    // 관리자 화면을 로그인 화면에서 바로 열면 메인 지도 초기화(kakao.maps.load)가
+    // 실행되지 않아 Map 생성자와 Geocoder가 없습니다. 인쇄 전에 반드시 준비합니다.
+    let zmapSdkReady = null;
+    function ensureKakaoMapsReady() {
+      if (zmapSdkReady) return zmapSdkReady;
+      zmapSdkReady = new Promise(resolve => {
+        if (!window.kakao || !kakao.maps) return resolve(false);
+        const done = () => {
+          try { if (!geocoder) geocoder = new kakao.maps.services.Geocoder(); } catch (e) {}
+          try { hydrateAddrCoordCacheFromGlobal(); } catch (e) {}
+          resolve(!!(kakao.maps.Map && geocoder));
+        };
+        if (kakao.maps.Map && kakao.maps.services) return done();
+        try { kakao.maps.load(done); } catch (e) { resolve(false); }
+        setTimeout(() => resolve(!!(kakao.maps.Map && geocoder)), 10000);
+      });
+      return zmapSdkReady;
+    }
+
     async function printZoneMaps(mode) {
       if (zmapRendering) return;
-      if (!window.kakao || !kakao.maps) { alert('지도 SDK가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'); return; }
+      if (!(await ensureKakaoMapsReady())) { alert('지도 SDK를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
       let nums;
       if (mode === 'all') {
         nums = Object.keys(window.zoneToRegionMap || {}).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
@@ -3683,14 +3744,12 @@
         }
         const coordsList = await zmapResolveZoneCoords(found, zone);
         const pts = coordsList.filter(Boolean);
-        if (pts.length === 0) {
-          container.innerHTML = '<div class="zmap-empty">좌표를 찾지 못해 지도를 표시할 수 없습니다</div>';
-          continue;
-        }
+        // 좌표를 하나도 못 찾아도 지도 자체는 기본 중심으로 표시합니다.
+        const centerPos = pts[0] || new kakao.maps.LatLng(36.4178, 126.3985);
         container.scrollIntoView({ block: 'center' });
         await new Promise(r => setTimeout(r, 120));
         const zmap = new kakao.maps.Map(container, {
-          center: pts[0], level: 5, draggable: false, scrollwheel: false,
+          center: centerPos, level: pts.length ? 5 : 7, draggable: false, scrollwheel: false,
           disableDoubleClickZoom: true
         });
         let bounds = null;
@@ -3722,8 +3781,8 @@
           new kakao.maps.CustomOverlay({ position: pos, content: pin, xAnchor: 0.5, yAnchor: 0.5, map: zmap });
         });
         if (bounds) zmap.setBounds(bounds, 10);
-        else { zmap.setCenter(pts[0]); zmap.setLevel(4); }
-        zmapInstances.push({ map: zmap, bounds, center: pts[0], container });
+        else { zmap.setCenter(centerPos); zmap.setLevel(pts.length ? 4 : 7); }
+        zmapInstances.push({ map: zmap, bounds, center: centerPos, container });
         const rs = document.getElementById('zmapRenderStatus');
         if (rs) rs.innerText = `지도 불러오는 중... (${bi + 1}/${batch.length})`;
         await zmapWaitIdle(zmap, 8000, container);
